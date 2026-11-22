@@ -1,0 +1,1057 @@
+[
+ {
+  "config": "strict + lexicon (default)",
+  "overrides": {},
+  "dev": {
+   "requests": 300,
+   "commits": 219,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 46.00811882214494,
+   "accuracy": 1.0,
+   "earliness": 0.1022464248135267,
+   "by_kind": {
+    "plain": [
+     0,
+     219
+    ]
+   }
+  },
+  "A": {
+   "requests": 1230,
+   "commits": 147,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 43.78283361321771,
+   "accuracy": 0.9895833333333334,
+   "earliness": 0.07256111577585068,
+   "by_kind": {
+    "ambiguous": [
+     0,
+     0
+    ],
+    "brand_correction": [
+     0,
+     5
+    ],
+    "budget_correction": [
+     0,
+     9
+    ],
+    "colour_negation": [
+     0,
+     0
+    ],
+    "contradictory": [
+     0,
+     0
+    ],
+    "hinglish": [
+     0,
+     55
+    ],
+    "incomplete": [
+     0,
+     0
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "late_category": [
+     0,
+     36
+    ],
+    "misspell": [
+     0,
+     0
+    ],
+    "no_product": [
+     0,
+     0
+    ],
+    "non_unique": [
+     0,
+     0
+    ],
+    "plain": [
+     0,
+     42
+    ],
+    "repeated": [
+     0,
+     0
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "B": {
+   "requests": 1476,
+   "commits": 190,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 43.63667914726144,
+   "accuracy": 0.9843205574912892,
+   "earliness": 0.07269029705366047,
+   "by_kind": {
+    "ambiguous": [
+     0,
+     0
+    ],
+    "brand_correction": [
+     0,
+     12
+    ],
+    "budget_correction": [
+     0,
+     16
+    ],
+    "colour_negation": [
+     0,
+     0
+    ],
+    "contradictory": [
+     0,
+     0
+    ],
+    "hinglish": [
+     0,
+     63
+    ],
+    "incomplete": [
+     0,
+     0
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "late_category": [
+     0,
+     46
+    ],
+    "misspell": [
+     0,
+     0
+    ],
+    "no_product": [
+     0,
+     0
+    ],
+    "non_unique": [
+     0,
+     0
+    ],
+    "plain": [
+     0,
+     53
+    ],
+    "repeated": [
+     0,
+     0
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "C": {
+   "requests": 360,
+   "commits": 18,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 41.97193052185312,
+   "accuracy": 1.0,
+   "earliness": 0.03421686004890339,
+   "by_kind": {
+    "brand_correction": [
+     0,
+     5
+    ],
+    "budget_correction": [
+     0,
+     13
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "D": {
+   "requests": 720,
+   "commits": 214,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 43.423721875174515,
+   "accuracy": 0.9625935162094763,
+   "earliness": 0.08856660315648295,
+   "by_kind": {
+    "brand_correction": [
+     0,
+     5
+    ],
+    "budget_correction": [
+     0,
+     8
+    ],
+    "hinglish": [
+     0,
+     39
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "late_category": [
+     0,
+     54
+    ],
+    "plain": [
+     0,
+     108
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "ADV": {
+   "requests": 120,
+   "commits": 58,
+   "wrong": 2,
+   "wrong_rate": 0.034482758620689655,
+   "score": 42.62267016515738,
+   "accuracy": 1.0,
+   "earliness": 0.07676672497484519,
+   "by_kind": {
+    "correction_of_correction": [
+     0,
+     11
+    ],
+    "hinglish_correction": [
+     1,
+     11
+    ],
+    "known_cue_new_structure": [
+     0,
+     10
+    ],
+    "negation_replace": [
+     1,
+     9
+    ],
+    "no_cue_reversal": [
+     0,
+     9
+    ],
+    "novel_cue": [
+     0,
+     8
+    ]
+   }
+  }
+ },
+ {
+  "config": "lenient + lexicon",
+  "overrides": {
+   "STRICT_CLEAN": false
+  },
+  "dev": {
+   "requests": 300,
+   "commits": 221,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 46.16183677086289,
+   "accuracy": 1.0,
+   "earliness": 0.10480839062549252,
+   "by_kind": {
+    "plain": [
+     0,
+     221
+    ]
+   }
+  },
+  "A": {
+   "requests": 1230,
+   "commits": 158,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 45.08372851008006,
+   "accuracy": 0.9895833333333334,
+   "earliness": 0.09424269739022313,
+   "by_kind": {
+    "ambiguous": [
+     0,
+     0
+    ],
+    "brand_correction": [
+     0,
+     8
+    ],
+    "budget_correction": [
+     0,
+     14
+    ],
+    "colour_negation": [
+     0,
+     0
+    ],
+    "contradictory": [
+     0,
+     0
+    ],
+    "hinglish": [
+     0,
+     55
+    ],
+    "incomplete": [
+     0,
+     0
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "late_category": [
+     0,
+     38
+    ],
+    "misspell": [
+     0,
+     0
+    ],
+    "no_product": [
+     0,
+     0
+    ],
+    "non_unique": [
+     0,
+     0
+    ],
+    "plain": [
+     0,
+     43
+    ],
+    "repeated": [
+     0,
+     0
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "B": {
+   "requests": 1476,
+   "commits": 204,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 45.03167517407509,
+   "accuracy": 0.9843205574912892,
+   "earliness": 0.09594023083388788,
+   "by_kind": {
+    "ambiguous": [
+     0,
+     0
+    ],
+    "brand_correction": [
+     0,
+     18
+    ],
+    "budget_correction": [
+     0,
+     22
+    ],
+    "colour_negation": [
+     0,
+     0
+    ],
+    "contradictory": [
+     0,
+     0
+    ],
+    "hinglish": [
+     0,
+     63
+    ],
+    "incomplete": [
+     0,
+     0
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "late_category": [
+     0,
+     46
+    ],
+    "misspell": [
+     0,
+     0
+    ],
+    "no_product": [
+     0,
+     0
+    ],
+    "non_unique": [
+     0,
+     0
+    ],
+    "plain": [
+     0,
+     55
+    ],
+    "repeated": [
+     0,
+     0
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "C": {
+   "requests": 360,
+   "commits": 60,
+   "wrong": 27,
+   "wrong_rate": 0.45,
+   "score": 35.01149203161587,
+   "accuracy": 1.0,
+   "earliness": 0.06085219452092517,
+   "by_kind": {
+    "brand_correction": [
+     3,
+     16
+    ],
+    "budget_correction": [
+     0,
+     20
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "size_correction": [
+     24,
+     24
+    ]
+   }
+  },
+  "D": {
+   "requests": 720,
+   "commits": 288,
+   "wrong": 16,
+   "wrong_rate": 0.05555555555555555,
+   "score": 43.14589504684507,
+   "accuracy": 0.9625935162094763,
+   "earliness": 0.12965519176163232,
+   "by_kind": {
+    "brand_correction": [
+     0,
+     6
+    ],
+    "budget_correction": [
+     0,
+     19
+    ],
+    "hinglish": [
+     0,
+     39
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "late_category": [
+     0,
+     56
+    ],
+    "plain": [
+     0,
+     152
+    ],
+    "size_correction": [
+     16,
+     16
+    ]
+   }
+  },
+  "ADV": {
+   "requests": 120,
+   "commits": 83,
+   "wrong": 14,
+   "wrong_rate": 0.1686746987951807,
+   "score": 33.78628725328231,
+   "accuracy": 1.0,
+   "earliness": 0.09616034311026066,
+   "by_kind": {
+    "correction_of_correction": [
+     2,
+     15
+    ],
+    "hinglish_correction": [
+     4,
+     15
+    ],
+    "known_cue_new_structure": [
+     0,
+     11
+    ],
+    "negation_replace": [
+     3,
+     15
+    ],
+    "no_cue_reversal": [
+     0,
+     12
+    ],
+    "novel_cue": [
+     5,
+     15
+    ]
+   }
+  }
+ },
+ {
+  "config": "strict, no lexicon",
+  "overrides": {
+   "CUE_LEXICON": false
+  },
+  "dev": {
+   "requests": 300,
+   "commits": 219,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 46.00811882214494,
+   "accuracy": 1.0,
+   "earliness": 0.1022464248135267,
+   "by_kind": {
+    "plain": [
+     0,
+     219
+    ]
+   }
+  },
+  "A": {
+   "requests": 1230,
+   "commits": 147,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 43.78283361321771,
+   "accuracy": 0.9895833333333334,
+   "earliness": 0.07256111577585068,
+   "by_kind": {
+    "ambiguous": [
+     0,
+     0
+    ],
+    "brand_correction": [
+     0,
+     5
+    ],
+    "budget_correction": [
+     0,
+     9
+    ],
+    "colour_negation": [
+     0,
+     0
+    ],
+    "contradictory": [
+     0,
+     0
+    ],
+    "hinglish": [
+     0,
+     55
+    ],
+    "incomplete": [
+     0,
+     0
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "late_category": [
+     0,
+     36
+    ],
+    "misspell": [
+     0,
+     0
+    ],
+    "no_product": [
+     0,
+     0
+    ],
+    "non_unique": [
+     0,
+     0
+    ],
+    "plain": [
+     0,
+     42
+    ],
+    "repeated": [
+     0,
+     0
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "B": {
+   "requests": 1476,
+   "commits": 190,
+   "wrong": 0,
+   "wrong_rate": 0.0,
+   "score": 43.63667914726144,
+   "accuracy": 0.9843205574912892,
+   "earliness": 0.07269029705366047,
+   "by_kind": {
+    "ambiguous": [
+     0,
+     0
+    ],
+    "brand_correction": [
+     0,
+     12
+    ],
+    "budget_correction": [
+     0,
+     16
+    ],
+    "colour_negation": [
+     0,
+     0
+    ],
+    "contradictory": [
+     0,
+     0
+    ],
+    "hinglish": [
+     0,
+     63
+    ],
+    "incomplete": [
+     0,
+     0
+    ],
+    "last_moment": [
+     0,
+     0
+    ],
+    "late_category": [
+     0,
+     46
+    ],
+    "misspell": [
+     0,
+     0
+    ],
+    "no_product": [
+     0,
+     0
+    ],
+    "non_unique": [
+     0,
+     0
+    ],
+    "plain": [
+     0,
+     53
+    ],
+    "repeated": [
+     0,
+     0
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "C": {
+   "requests": 360,
+   "commits": 26,
+   "wrong": 8,
+   "wrong_rate": 0.3076923076923077,
+   "score": 39.269227819150416,
+   "accuracy": 1.0,
+   "earliness": 0.03421686004890339,
+   "by_kind": {
+    "brand_correction": [
+     0,
+     5
+    ],
+    "budget_correction": [
+     0,
+     13
+    ],
+    "last_moment": [
+     4,
+     4
+    ],
+    "size_correction": [
+     4,
+     4
+    ]
+   }
+  },
+  "D": {
+   "requests": 720,
+   "commits": 215,
+   "wrong": 1,
+   "wrong_rate": 0.004651162790697674,
+   "score": 43.423721875174515,
+   "accuracy": 0.9625935162094763,
+   "earliness": 0.08856660315648295,
+   "by_kind": {
+    "brand_correction": [
+     0,
+     5
+    ],
+    "budget_correction": [
+     0,
+     8
+    ],
+    "hinglish": [
+     0,
+     39
+    ],
+    "last_moment": [
+     1,
+     1
+    ],
+    "late_category": [
+     0,
+     54
+    ],
+    "plain": [
+     0,
+     108
+    ],
+    "size_correction": [
+     0,
+     0
+    ]
+   }
+  },
+  "ADV": {
+   "requests": 120,
+   "commits": 59,
+   "wrong": 3,
+   "wrong_rate": 0.05084745762711865,
+   "score": 41.789336831824045,
+   "accuracy": 1.0,
+   "earliness": 0.07676672497484519,
+   "by_kind": {
+    "correction_of_correction": [
+     0,
+     11
+    ],
+    "hinglish_correction": [
+     1,
+     11
+    ],
+    "known_cue_new_structure": [
+     0,
+     10
+    ],
+    "negation_replace": [
+     1,
+     9
+    ],
+    "no_cue_reversal": [
+     0,
+     9
+    ],
+    "novel_cue": [
+     1,
+     9
+    ]
+   }
+  }
+ },
+ {
+  "config": "lenient, no lexicon",
+  "overrides": {
+   "STRICT_CLEAN": false,
+   "CUE_LEXICON": false
+  },
+  "dev": {
+   "requests": 300,
+   "commits": 242,
+   "wrong": 21,
+   "wrong_rate": 0.08677685950413223,
+   "score": 38.91117858719555,
+   "accuracy": 1.0,
+   "earliness": 0.1006307542310369,
+   "by_kind": {
+    "plain": [
+     21,
+     242
+    ]
+   }
+  },
+  "A": {
+   "requests": 1230,
+   "commits": 249,
+   "wrong": 80,
+   "wrong_rate": 0.321285140562249,
+   "score": 31.91349517927687,
+   "accuracy": 0.9895833333333334,
+   "earliness": 0.10043325298794785,
+   "by_kind": {
+    "ambiguous": [
+     0,
+     0
+    ],
+    "brand_correction": [
+     5,
+     13
+    ],
+    "budget_correction": [
+     0,
+     25
+    ],
+    "colour_negation": [
+     0,
+     0
+    ],
+    "contradictory": [
+     0,
+     0
+    ],
+    "hinglish": [
+     0,
+     55
+    ],
+    "incomplete": [
+     0,
+     0
+    ],
+    "last_moment": [
+     40,
+     40
+    ],
+    "late_category": [
+     0,
+     38
+    ],
+    "misspell": [
+     0,
+     0
+    ],
+    "no_product": [
+     0,
+     0
+    ],
+    "non_unique": [
+     0,
+     0
+    ],
+    "plain": [
+     0,
+     43
+    ],
+    "repeated": [
+     0,
+     0
+    ],
+    "size_correction": [
+     35,
+     35
+    ]
+   }
+  },
+  "B": {
+   "requests": 1476,
+   "commits": 313,
+   "wrong": 92,
+   "wrong_rate": 0.2939297124600639,
+   "score": 32.86947942286061,
+   "accuracy": 0.9843205574912892,
+   "earliness": 0.10229620176312393,
+   "by_kind": {
+    "ambiguous": [
+     0,
+     0
+    ],
+    "brand_correction": [
+     6,
+     24
+    ],
+    "budget_correction": [
+     0,
+     39
+    ],
+    "colour_negation": [
+     0,
+     0
+    ],
+    "contradictory": [
+     0,
+     0
+    ],
+    "hinglish": [
+     0,
+     63
+    ],
+    "incomplete": [
+     0,
+     0
+    ],
+    "last_moment": [
+     51,
+     51
+    ],
+    "late_category": [
+     0,
+     46
+    ],
+    "misspell": [
+     0,
+     0
+    ],
+    "no_product": [
+     0,
+     0
+    ],
+    "non_unique": [
+     0,
+     0
+    ],
+    "plain": [
+     0,
+     55
+    ],
+    "repeated": [
+     0,
+     0
+    ],
+    "size_correction": [
+     35,
+     35
+    ]
+   }
+  },
+  "C": {
+   "requests": 360,
+   "commits": 135,
+   "wrong": 90,
+   "wrong_rate": 0.6666666666666666,
+   "score": 16.284332818001552,
+   "accuracy": 1.0,
+   "earliness": 0.07906320462435014,
+   "by_kind": {
+    "brand_correction": [
+     3,
+     16
+    ],
+    "budget_correction": [
+     0,
+     32
+    ],
+    "last_moment": [
+     40,
+     40
+    ],
+    "size_correction": [
+     47,
+     47
+    ]
+   }
+  },
+  "D": {
+   "requests": 720,
+   "commits": 335,
+   "wrong": 50,
+   "wrong_rate": 0.14925373134328357,
+   "score": 37.66232583392663,
+   "accuracy": 0.9625935162094763,
+   "earliness": 0.1380129949877215,
+   "by_kind": {
+    "brand_correction": [
+     1,
+     7
+    ],
+    "budget_correction": [
+     0,
+     24
+    ],
+    "hinglish": [
+     0,
+     39
+    ],
+    "last_moment": [
+     24,
+     24
+    ],
+    "late_category": [
+     0,
+     56
+    ],
+    "plain": [
+     0,
+     160
+    ],
+    "size_correction": [
+     25,
+     25
+    ]
+   }
+  },
+  "ADV": {
+   "requests": 120,
+   "commits": 111,
+   "wrong": 23,
+   "wrong_rate": 0.2072072072072072,
+   "score": 26.845768757759945,
+   "accuracy": 1.0,
+   "earliness": 0.10548503485155457,
+   "by_kind": {
+    "correction_of_correction": [
+     4,
+     21
+    ],
+    "hinglish_correction": [
+     5,
+     16
+    ],
+    "known_cue_new_structure": [
+     3,
+     18
+    ],
+    "negation_replace": [
+     5,
+     21
+    ],
+    "no_cue_reversal": [
+     0,
+     15
+    ],
+    "novel_cue": [
+     6,
+     20
+    ]
+   }
+  }
+ }
+]

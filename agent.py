@@ -88,16 +88,12 @@ class Agent:
     AMBIGUITY_GATE = True
     CALIBRATION_ENABLED = True
     LLM_COOLDOWN = 30.0
-    STRICT_CLEAN = os.environ.get("AGENT_STRICT_CLEAN", "0") == "1"
-    CORRECTION_HOLD = 0
-    REPEAT_RULE = "off"
+    STRICT_CLEAN = os.environ.get("AGENT_STRICT_CLEAN", "1") != "0"
     CUE_LEXICON = True
     COLLECT = None
 
-    def __init__(self, tools, correction_hold=None, repeat_rule=None, cue_lexicon=None, strict_clean=None):
+    def __init__(self, tools, cue_lexicon=None, strict_clean=None):
         self.tools = tools
-        self.correction_hold = self.CORRECTION_HOLD if correction_hold is None else correction_hold
-        self.repeat_rule = self.REPEAT_RULE if repeat_rule is None else repeat_rule
         self.cue_lexicon = self.CUE_LEXICON if cue_lexicon is None else cue_lexicon
         if strict_clean is not None:
             self.STRICT_CLEAN = strict_clean
@@ -237,18 +233,6 @@ class Agent:
             return "unknown"
         return "clean"
 
-    def _repeat_event(self, prev, st):
-        if self.repeat_rule == "off":
-            return False
-        if sum(st.touched.values()) > sum(prev.touched.values()):
-            return True
-        if st.neg_touch > prev.neg_touch:
-            return True
-        if self.repeat_rule == "assigned":
-            again = lambda state: sum(max(0, c - 1) for c in state.assigned.values())
-            return again(st) > again(prev)
-        return False
-
     def _predicted(self, explicit, hits):
         if not self.PREDICT or not hits:
             return {}
@@ -332,11 +316,6 @@ class Agent:
                 self.hold_left -= 1
             if kind == "clean":
                 self.clean_words += 1
-
-        if self.correction_hold > 0 and self._repeat_event(prev, st):
-            self.hold_left = max(self.hold_left, self.correction_hold + 1)
-            self.clean_words = 0
-            self.metrics["repeat_holds"] += 1
 
         if raw_end == "." and kind != "cue":
             self.clean_words = 0

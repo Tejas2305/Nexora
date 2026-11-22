@@ -54,23 +54,10 @@ def measure(reqs, overrides, brief_only):
 
 
 def configs():
-    out = [("lexicon only (current default)", {}),
-           ("lexicon + strict clean-word", {"STRICT_CLEAN": True}),
-           ("no lexicon, no repeat rule", {"CUE_LEXICON": False})]
-    for n in (1, 2, 3, 4, 6, 8):
-        out.append((f"repeat(touched) N={n}, no lexicon", {"CUE_LEXICON": False, "REPEAT_RULE": "touched", "CORRECTION_HOLD": n}))
-    for n in (1, 2, 3, 4, 6, 8):
-        out.append((f"lexicon + repeat(touched) N={n}", {"REPEAT_RULE": "touched", "CORRECTION_HOLD": n}))
-    for n in (2, 3, 4):
-        out.append((f"repeat(assigned) N={n}, no lexicon", {"CUE_LEXICON": False, "REPEAT_RULE": "assigned", "CORRECTION_HOLD": n}))
-        out.append((f"lexicon + repeat(assigned) N={n}", {"REPEAT_RULE": "assigned", "CORRECTION_HOLD": n}))
-    for n in (2, 3, 4):
-        out.append((f"strict + repeat(touched) N={n}, no lexicon", {"CUE_LEXICON": False, "STRICT_CLEAN": True,
-                                                                    "REPEAT_RULE": "touched", "CORRECTION_HOLD": n}))
-        out.append((f"strict + lexicon + repeat(touched) N={n}", {"STRICT_CLEAN": True, "REPEAT_RULE": "touched",
-                                                                  "CORRECTION_HOLD": n}))
-    out.append(("strict, no lexicon, no repeat", {"CUE_LEXICON": False, "STRICT_CLEAN": True}))
-    return out
+    return [("strict + lexicon (default)", {}),
+            ("lenient + lexicon", {"STRICT_CLEAN": False}),
+            ("strict, no lexicon", {"CUE_LEXICON": False}),
+            ("lenient, no lexicon", {"STRICT_CLEAN": False, "CUE_LEXICON": False})]
 
 
 def main():
@@ -83,14 +70,14 @@ def main():
             row[n] = measure(reqs, ov, n in ("A", "B"))
         results.append(row)
         print(label, {n: (row[n]["wrong"], row[n]["commits"], round(row[n]["score"], 1)) for n in names}, flush=True)
-    out = HERE.parent / "reports" / "correction_sweep.json"
+    out = HERE.parent / "reports" / "correction_ablation.json"
     out.write_text(json.dumps(results, indent=1), encoding="utf-8")
     lines = ["| config | " + " | ".join(f"{n}: wrong/commits, score" for n in names) + " |",
              "|---|" + "---|" * len(names)]
     for row in results:
         cells = [f"{row[n]['wrong']}/{row[n]['commits']}, {row[n]['score']:.1f}" for n in names]
         lines.append(f"| {row['config']} | " + " | ".join(cells) + " |")
-    (HERE.parent / "reports" / "correction_sweep.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (HERE.parent / "reports" / "correction_ablation.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

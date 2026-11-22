@@ -128,8 +128,8 @@ class StrictCleanHoldsOnUnknownWords(unittest.TestCase):
         "want to order no more than 1000 cap navy Strydo brand. let me fix that, by Loomsy",
     ]
 
-    def test_lenient_is_the_default(self):
-        self.assertFalse(Agent.STRICT_CLEAN)
+    def test_strict_is_the_default(self):
+        self.assertTrue(Agent.STRICT_CLEAN)
 
     def run_with(self, text, strict):
         class A(Agent):
@@ -152,11 +152,28 @@ class StrictCleanHoldsOnUnknownWords(unittest.TestCase):
 
 
 class StrictCleanEnvSwitch(unittest.TestCase):
-    def test_env_var_turns_strict_mode_on(self):
+    def test_env_var_turns_strict_mode_off(self):
         import subprocess
         code = "import agent; print(agent.Agent.STRICT_CLEAN)"
-        env = dict(__import__("os").environ, AGENT_STRICT_CLEAN="1")
+        env = dict(__import__("os").environ, AGENT_STRICT_CLEAN="0")
         out = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), env=env, capture_output=True, text=True).stdout.strip()
-        self.assertEqual(out, "True")
-        out = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), capture_output=True, text=True).stdout.strip()
         self.assertEqual(out, "False")
+        out = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), capture_output=True, text=True).stdout.strip()
+        self.assertEqual(out, "True")
+
+
+class AdversarialCorrections(unittest.TestCase):
+    CASES = [
+        "pull up budget 1500 denims gray from Urbanyx, haan woh nahi, by Tanaro waist 32",
+        "pull up tshirt by Loomsy, scratch that, Pacevo brand, nvm, Northweft under 2000 black extra small",
+        "could you locate track pants size L no more than 700, swap it out for 1500 tak gray from Pacevo for the weekend",
+    ]
+
+    def test_never_commits_before_the_final_value_arrives(self):
+        for text in self.CASES:
+            words = text.split()
+            commits, _ = commits_of(text)
+            final_value_index = max(i for i, w in enumerate(words, 1) if w.strip(",.").lower() in
+                                    {"tanaro", "northweft", "pacevo", "32", "1500"})
+            for index, _ in commits:
+                self.assertGreaterEqual(index, final_value_index, msg=text)
