@@ -1,12 +1,19 @@
 import json
+import logging
 import os
+import sys
 import time
 from collections import Counter
 from pathlib import Path
 
 import llm
 from nlu import Lexicon, parse, CORRECTION_CUES
-from rezolve import RezolveSearch
+from normalise import norm_size, norm_text, parse_price
+from rezolve import RezolveSearch, RezolveError, TRANSPORT_ERRORS
+
+log = logging.getLogger("agent")
+_announced = set()
+LLM_ERRORS = (OSError, ValueError, AttributeError, TypeError)
 
 CUE_WORDS = set(CORRECTION_CUES) | {"scratch", "ignore", "forget", "replace", "swap", "instead", "kidding"}
 CONNECTORS = {"i", "make", "oh", "um", "uh", "hmm", "er", "and", "also", "aur", "haan", "ek", "but", "or", "so",
@@ -45,13 +52,17 @@ def _strip(word):
 
 
 def _matches(product, f):
-    for k in ("category", "colour", "brand", "size"):
-        if k in f and str(product[k]).lower() != str(f[k]).lower():
+    for k in ("category", "colour", "brand"):
+        if k in f and norm_text(product.get(k)) != norm_text(f[k]):
             return False
-    if "max_price" in f and int(product["price"]) > f["max_price"]:
+    if "size" in f and norm_size(product.get("size")).lower() != norm_size(f["size"]).lower():
         return False
-    if "min_price" in f and int(product["price"]) < f["min_price"]:
-        return False
+    price = parse_price(product.get("price"))
+    if price is not None:
+        if "max_price" in f and price > f["max_price"]:
+            return False
+        if "min_price" in f and price < f["min_price"]:
+            return False
     return True
 
 
@@ -84,12 +95,34 @@ class Agent:
         self.tools = tools
         self.lex = Lexicon()
         self.rezolve = RezolveSearch.from_env(tools)
-        self.use_rezolve = self.rezolve is not None
         self.calibration = _load_calibration() if self.CALIBRATION_ENABLED else {}
         self.metrics = Counter()
         self._llm_cache = {}
         self._llm_block_until = 0.0
         self.start("init")
+        self._announce()
+
+    def _announce(self):
+        if self.rezolve is not None and not self.rezolve.verified and self.rezolve.available:
+            self.rezolve.probe()
+        line = self.rezolve_status()
+        if line not in _announced:
+            _announced.add(line)
+            print(line, file=sys.stderr)
+
+    def rezolve_status(self):
+        return "Rezolve: off" if self.rezolve is None else self.rezolve.status()
+
+    def report(self):
+        out = dict(self.metrics)
+        if self.rezolve is not None:
+            out.update({f"rezolve_{k}": v for k, v in self.rezolve.stats.items()})
+        return {"rezolve": self.rezolve_status(), "counters": out}
+
+    def _note(self, kind, exc):
+        self.metrics[kind] += 1
+        if self.metrics[kind] == 1:
+            log.warning("%s: %s: %s", kind, type(exc).__name__, exc)
 
     def start(self, request_id):
         self.request_id = request_id
@@ -113,16 +146,16 @@ class Agent:
         k = k or self.CANDIDATE_LIMIT
         self.searches_run += 1
         self.search_failed = False
-        if self.use_rezolve:
+        if self.rezolve is not None and self.rezolve.available:
             try:
                 return self.rezolve.search(query, filters, k)
-            except Exception:
-                self.metrics["rezolve_errors"] += 1
-                self.use_rezolve = False
+            except (RezolveError, *TRANSPORT_ERRORS) as exc:
+                self.metrics["fallbacks"] += 1
+                self._note("rezolve_fallback_errors", exc)
         try:
             return self.tools.search(query, filters, k=k)
-        except Exception:
-            self.metrics["search_errors"] += 1
+        except Exception as exc:
+            self._note("search_errors", exc)
             self.search_failed = True
             return []
 
@@ -131,7 +164,7 @@ class Agent:
         if not excluded:
             return hits
         banned = {slot: {v.lower() for v in values} for slot, values in excluded.items()}
-        return [p for p in hits if all(str(p.get(slot, "")).lower() not in vals for slot, vals in banned.items())]
+        return [p for p in hits if all(norm_text(p.get(slot)) not in vals for slot, vals in banned.items())]
 
     def _fetch(self, filters):
         hits = self._search(filters)
@@ -202,7 +235,7 @@ class Agent:
         for slot in PREDICT_SLOTS:
             if slot in explicit:
                 continue
-            counts = Counter(str(p[slot]) for p in hits if p.get(slot))
+            counts = Counter(str(p.get(slot)) for p in hits if p.get(slot))
             total = sum(counts.values())
             if total:
                 out[slot] = [{"value": v, "p": round(c / total, 3)} for v, c in counts.most_common(3)]
@@ -231,8 +264,8 @@ class Agent:
         self.metrics["llm_calls"] += 1
         try:
             view = llm.extract(text, self.lex)
-        except Exception:
-            self.metrics["llm_errors"] += 1
+        except LLM_ERRORS as exc:
+            self._note("llm_errors", exc)
             self._llm_block_until = time.monotonic() + self.LLM_COOLDOWN
             view = None
         self._llm_cache[text] = view
@@ -297,9 +330,9 @@ class Agent:
         if hits is None:
             return self._why(out, "no_candidates")
         out["predicted"] = self._predicted(explicit, hits)
-        if len(hits) != 1:
+        if len(hits) != 1 or not self.cache_complete:
             self.unique_since = None
-            return self._why(out, "not_unique")
+            return self._why(out, "not_unique" if self.cache_complete else "incomplete_results")
         pid = hits[0]["product_id"]
         if self.unique_since is None or self.unique_since[0] != pid:
             self.unique_since = (pid, len(self.words))

@@ -22,6 +22,7 @@ def main():
         time.sleep(delay)
     final = agent.finish()
     print(f"\nfinal answer {final}   searches {tools.searches}   early commit {'yes' if shown == final else 'no'}")
+    print(agent.report())
 
 
 if __name__ == "__main__":

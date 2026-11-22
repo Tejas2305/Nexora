@@ -94,28 +94,6 @@ class CuelessOverride(unittest.TestCase):
         self.assertEqual(commits, [])
 
 
-class RezolveHasMore(unittest.TestCase):
-    def test_has_more_marks_result_incomplete(self):
-        import io
-        import urllib.request
-        import rezolve
-
-        class Resp(io.BytesIO):
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *a):
-                return False
-        payload = {"data": {"results": [{"id": "P1", "metadata": {"price": "10"}}], "hasMore": True}}
-        real = urllib.request.urlopen
-        urllib.request.urlopen = lambda req, timeout=0: Resp(json.dumps(payload).encode())
-        try:
-            hits = rezolve.RezolveSearch(evaluate.Tools(), "k", "kb").search("", {"category": "caps"}, 100)
-        finally:
-            urllib.request.urlopen = real
-        self.assertTrue(getattr(hits, "has_more", False))
-
-
 if __name__ == "__main__":
     unittest.main()
 

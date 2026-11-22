@@ -3,6 +3,7 @@ import os
 import sys
 import time
 import uuid
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -18,8 +19,15 @@ def call(method, path, body=None, headers=None, raw=None):
     if body is not None:
         h["Content-Type"] = "application/json"
     req = urllib.request.Request(API + path, data=data, headers=h, method=method)
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+        exc.close()
+        sys.exit(f"{method} {path} failed with HTTP {status}")
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        sys.exit(f"{method} {path} failed: {type(exc).__name__}")
 
 
 def multipart(path):
