@@ -18,11 +18,7 @@ HELDOUT_SEEDS = (201, 202, 203, 204, 205)
 
 CONFIGS = [
     ("default", {}),
-    ("calibration disabled", {"CALIBRATION_ENABLED": False}),
-    ("predicted metadata off", {"PREDICT": False}),
     ("ambiguity gate off", {"AMBIGUITY_GATE": False}),
-    ("commit threshold 0.97", {"COMMIT_THRESHOLD": 0.97}),
-    ("commit threshold 0.99", {"COMMIT_THRESHOLD": 0.99}),
     ("progressive search", {"SEARCH_MODE": "progressive"}),
     ("candidate limit 10", {"CANDIDATE_LIMIT": 10}),
     ("candidate limit 30", {"CANDIDATE_LIMIT": 30}),

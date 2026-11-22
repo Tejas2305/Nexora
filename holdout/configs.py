@@ -9,8 +9,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import run as R
 
-CONFIGS = [("default", {}), ("lenient clean-word rule (STRICT_CLEAN off)", {"STRICT_CLEAN": False}), ("progressive search", {"SEARCH_MODE": "progressive"}),
-           ("commit threshold 0.97", {"COMMIT_THRESHOLD": 0.97}), ("commit threshold 0.99", {"COMMIT_THRESHOLD": 0.99})]
+CONFIGS = [("default", {}), ("lenient clean-word rule (STRICT_CLEAN off)", {"STRICT_CLEAN": False}), ("progressive search", {"SEARCH_MODE": "progressive"})]
 
 
 def metrics(reqs, rows, events, per_word):

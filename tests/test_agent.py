@@ -90,16 +90,25 @@ class ModeTests(unittest.TestCase):
         self.assertIn("size", step["predicted"])
         self.assertTrue(all("value" in h and "p" in h for h in step["predicted"]["size"]))
 
-    def test_calibration_gives_probability(self):
+    def test_commit_reports_policy_probability(self):
         _, _, outs = self.trace()
         committed = [o for o in outs if o.get("commit")]
         self.assertEqual(len(committed), 1)
-        self.assertGreater(committed[0]["confidence"], 0.9)
+        self.assertEqual(committed[0]["confidence"], 1.0)
 
-    def test_threshold_can_block_commit(self):
-        class Strict(Agent):
-            COMMIT_THRESHOLD = 0.99999
-        _, _, outs = self.trace(Strict)
+    def test_policy_threshold_can_block_commit(self):
+        class Timid:
+            threshold = 0.96
+
+            def probability(self, f):
+                return 0.5
+
+            def reason(self, f):
+                return "below_threshold"
+
+        class Blocked(Agent):
+            POLICY = Timid()
+        _, _, outs = self.trace(Blocked)
         self.assertFalse(any(o.get("commit") for o in outs))
 
     def test_progressive_mode_searches_more(self):

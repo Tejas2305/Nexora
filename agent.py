@@ -1,11 +1,10 @@
-import json
 import logging
 import os
 import sys
 import time
 from collections import Counter
-from pathlib import Path
 
+import gate
 import llm
 from nlu import Lexicon, parse, CORRECTION_CUES
 from normalise import norm_size, norm_text, parse_price
@@ -29,20 +28,12 @@ BENIGN_TAIL = {"for", "please", "pls", "thanks", "thank", "thx", "as", "if", "ne
                "dad", "brother", "sister", "mom", "friend", "cousin", "wife", "husband", "son", "daughter", "uncle", "aunty",
                "kal", "aaj", "jaldi", "bas", "shukriya", "dhanyavad", "warna", "nahi_hai"}
 AMBIGUOUS_NOUNS = {"shoes", "shoe", "footwear", "pants", "trousers", "top", "tops", "jersey", "bottoms"}
-CALIBRATION_PATH = Path(__file__).with_name("calibration.json")
 PREDICT_SLOTS = ("category", "colour", "brand", "size")
 
 
 def _env_int(name, default):
     try:
         return int(os.environ.get(name, default))
-    except ValueError:
-        return default
-
-
-def _env_float(name, default):
-    try:
-        return float(os.environ.get(name, default))
     except ValueError:
         return default
 
@@ -66,14 +57,6 @@ def _matches(product, f):
     return True
 
 
-def _load_calibration():
-    try:
-        with open(CALIBRATION_PATH, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return {}
-
-
 class Agent:
     MIN_SLOTS_TO_SEARCH = 2
     LAG_WORDS = 1
@@ -82,24 +65,22 @@ class Agent:
     MAX_SEARCHES = _env_int("AGENT_MAX_SEARCHES", 6)
     FAST_SLOTS = ("max_price", "category")
     SEARCH_MODE = os.environ.get("AGENT_SEARCH_MODE", "lean")
-    COMMIT_THRESHOLD = _env_float("AGENT_COMMIT_THRESHOLD", 0.0)
     LLM_MODE = os.environ.get("AGENT_LLM_MODE", "fallback")
-    PREDICT = True
     AMBIGUITY_GATE = True
-    CALIBRATION_ENABLED = True
     LLM_COOLDOWN = 30.0
     STRICT_CLEAN = os.environ.get("AGENT_STRICT_CLEAN", "1") != "0"
     CUE_LEXICON = True
-    COLLECT = None
+    POLICY = None
+    RECORDER = None
 
-    def __init__(self, tools, cue_lexicon=None, strict_clean=None):
+    def __init__(self, tools, cue_lexicon=None, strict_clean=None, policy=None):
         self.tools = tools
+        self.policy = policy or self.POLICY or gate.RuleGate()
         self.cue_lexicon = self.CUE_LEXICON if cue_lexicon is None else cue_lexicon
         if strict_clean is not None:
             self.STRICT_CLEAN = strict_clean
         self.lex = Lexicon()
         self.rezolve = RezolveSearch.from_env(tools)
-        self.calibration = _load_calibration() if self.CALIBRATION_ENABLED else {}
         self.metrics = Counter()
         self._llm_cache = {}
         self._llm_block_until = 0.0
@@ -145,6 +126,8 @@ class Agent:
         self.cache_key = None
         self.search_failed = False
         self.word_reason = []
+        self.kind_hist = []
+        self.last_event_idx = None
 
     def _search(self, filters, query="", k=None):
         k = k or self.CANDIDATE_LIMIT
@@ -234,7 +217,7 @@ class Agent:
         return "clean"
 
     def _predicted(self, explicit, hits):
-        if not self.PREDICT or not hits:
+        if not hits:
             return {}
         out = {}
         for slot in PREDICT_SLOTS:
@@ -245,15 +228,6 @@ class Agent:
             if total:
                 out[slot] = [{"value": v, "p": round(c / total, 3)} for v, c in counts.most_common(3)]
         return out
-
-    def _features(self, st, raw_end, fast):
-        slot = st.last_set[0] if st.last_set else "none"
-        punct = "." if raw_end == "." else "," if raw_end == "," else "n"
-        return f"{'fast' if fast else 'lag'}|{slot}|{punct}|{int(st.cue_seen)}"
-
-    def _calibrated(self, feat):
-        right, total = self.calibration.get(feat, [0, 0])
-        return (right + 1) / (total + 2)
 
     def _ambiguous(self, st):
         if st.category is not None:
@@ -303,6 +277,9 @@ class Agent:
             prev = parse(self.words[:-1], self.lex) if len(self.words) > 1 else st
         kind = self._word_kind(word, prev, st)
         raw_end = word.rstrip()[-1:] if word else ""
+        self.kind_hist.append(kind)
+        if kind == "event":
+            self.last_event_idx = len(self.words) - 1
 
         if kind == "cue":
             self.hold_left = self.CUE_HOLD_WORDS
@@ -344,30 +321,24 @@ class Agent:
         fast = (kind == "event" and raw_end not in ".," and st.last_set is not None
                 and st.last_set[0] in self.FAST_SLOTS and not st.touched.get(st.last_set[0])
                 and len(self.words) - 1 - st.last_set[1] <= 3)
-        feat = self._features(st, raw_end, fast)
-        p = self._calibrated(feat) if self.calibration else 0.5 + 0.1 * min(self.clean_words, 4)
-        out["confidence"] = round(p, 3)
         if pid == self.committed:
             return self._why(out, "already_committed")
-        if self.hold_left > 0:
-            return self._why(out, "hold")
-        if not (self.clean_words >= self.LAG_WORDS or fast):
-            return self._why(out, "lag")
         if st.conflict:
             return self._why(out, "conflict")
         if st.unknown_brand:
             return self._why(out, "unknown_entity")
-        if self.AMBIGUITY_GATE and self._ambiguous(st):
-            return self._why(out, "ambiguous")
-        if self.COMMIT_THRESHOLD and self.calibration and p < self.COMMIT_THRESHOLD:
-            return self._why(out, "threshold")
+        feats = gate.moment_features(self, st, kind, raw_end, fast)
+        if self.RECORDER is not None:
+            self.RECORDER.append((len(self.words), pid, feats))
+        prob = self.policy.probability(feats)
+        out["confidence"] = round(prob, 3)
+        if prob < self.policy.threshold:
+            return self._why(out, self.policy.reason(feats))
         if self._llm_conflict(explicit):
             return self._why(out, "llm_veto")
         self.committed = pid
         self.word_reason.append("committed")
         out["commit"] = pid
-        if self.COLLECT is not None:
-            self.COLLECT.append((feat, pid))
         return out
 
     def _why(self, out, reason):
