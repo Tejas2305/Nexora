@@ -205,6 +205,8 @@ class State:
         self.pending = False
         self.pending_why = None
         self.touched = {}
+        self.assigned = {}
+        self.neg_touch = 0
         self.cue_seen = False
         self.last_set = None
         self.excluded = {}
@@ -251,6 +253,7 @@ def parse(words, lex):
         old = getattr(st, slot)
         if old is not None and old != value:
             st.touched[slot] = st.touched.get(slot, 0) + 1
+        st.assigned[slot] = st.assigned.get(slot, 0) + 1
         setattr(st, slot, value)
         st.last_set = (slot, idx)
 
@@ -280,6 +283,8 @@ def parse(words, lex):
 
     def put(slot, value, idx):
         if value is not None and negated(idx):
+            if getattr(st, slot) is not None:
+                st.neg_touch += 1
             st.excluded.setdefault(slot, set()).add(value)
         else:
             setv(slot, value, idx)

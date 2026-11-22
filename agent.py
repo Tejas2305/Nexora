@@ -89,10 +89,18 @@ class Agent:
     CALIBRATION_ENABLED = True
     LLM_COOLDOWN = 30.0
     STRICT_CLEAN = os.environ.get("AGENT_STRICT_CLEAN", "0") == "1"
+    CORRECTION_HOLD = 0
+    REPEAT_RULE = "off"
+    CUE_LEXICON = True
     COLLECT = None
 
-    def __init__(self, tools):
+    def __init__(self, tools, correction_hold=None, repeat_rule=None, cue_lexicon=None, strict_clean=None):
         self.tools = tools
+        self.correction_hold = self.CORRECTION_HOLD if correction_hold is None else correction_hold
+        self.repeat_rule = self.REPEAT_RULE if repeat_rule is None else repeat_rule
+        self.cue_lexicon = self.CUE_LEXICON if cue_lexicon is None else cue_lexicon
+        if strict_clean is not None:
+            self.STRICT_CLEAN = strict_clean
         self.lex = Lexicon()
         self.rezolve = RezolveSearch.from_env(tools)
         self.calibration = _load_calibration() if self.CALIBRATION_ENABLED else {}
@@ -212,10 +220,11 @@ class Agent:
 
     def _word_kind(self, word, before_state, after_state):
         w = _strip(word)
-        if w in ("that", "it") and len(self.words) > 1 and _strip(self.words[-2]) in ("make", "change", "turn"):
-            return "cue"
-        if w in CUE_WORDS:
-            return "cue"
+        if self.cue_lexicon:
+            if w in ("that", "it") and len(self.words) > 1 and _strip(self.words[-2]) in ("make", "change", "turn"):
+                return "cue"
+            if w in CUE_WORDS:
+                return "cue"
         if len(self.words) > 1 and (w, _strip(self.words[-2])) in (("blue", "navy"), ("green", "olive")):
             return "starter"
         if after_state.key() != before_state.key():
@@ -227,6 +236,18 @@ class Agent:
         if self.STRICT_CLEAN and w not in BENIGN_TAIL:
             return "unknown"
         return "clean"
+
+    def _repeat_event(self, prev, st):
+        if self.repeat_rule == "off":
+            return False
+        if sum(st.touched.values()) > sum(prev.touched.values()):
+            return True
+        if st.neg_touch > prev.neg_touch:
+            return True
+        if self.repeat_rule == "assigned":
+            again = lambda state: sum(max(0, c - 1) for c in state.assigned.values())
+            return again(st) > again(prev)
+        return False
 
     def _predicted(self, explicit, hits):
         if not self.PREDICT or not hits:
@@ -311,6 +332,11 @@ class Agent:
                 self.hold_left -= 1
             if kind == "clean":
                 self.clean_words += 1
+
+        if self.correction_hold > 0 and self._repeat_event(prev, st):
+            self.hold_left = max(self.hold_left, self.correction_hold + 1)
+            self.clean_words = 0
+            self.metrics["repeat_holds"] += 1
 
         if raw_end == "." and kind != "cue":
             self.clean_words = 0
