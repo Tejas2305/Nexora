@@ -15,6 +15,12 @@ CONNECTORS = {"i", "make", "oh", "um", "uh", "hmm", "er", "and", "also", "aur", 
 CLAUSE_STARTERS = {"size", "uk", "waist", "number", "brand", "rupees", "rs", "tak", "se", "ke", "ka", "under",
                    "below", "within", "max", "maximum", "budget", "upto", "up", "less", "not", "than", "more", "to"}
 UNITS = {"uk", "size", "number", "waist", "brand", "rupees", "rs", "tak", "kam", "andar"}
+BENIGN_TAIL = {"for", "please", "pls", "thanks", "thank", "thx", "as", "if", "need", "needed", "nothing", "too", "flashy",
+               "this", "week", "asap", "today", "tomorrow", "chahiye", "milega", "milegi", "hai", "kya", "dikhao",
+               "dikhaiye", "do", "na", "ji", "aap", "paas", "dena", "show", "any", "some", "soon", "you", "have", "available",
+               "stock", "gift", "wedding", "office", "gym", "trip", "party", "birthday", "college", "school", "daily",
+               "dad", "brother", "sister", "mom", "friend", "cousin", "wife", "husband", "son", "daughter", "uncle", "aunty",
+               "kal", "aaj", "jaldi", "bas", "shukriya", "dhanyavad", "warna", "nahi_hai"}
 AMBIGUOUS_NOUNS = {"shoes", "shoe", "footwear", "pants", "trousers", "top", "tops", "jersey", "bottoms"}
 CALIBRATION_PATH = Path(__file__).with_name("calibration.json")
 PREDICT_SLOTS = ("category", "colour", "brand", "size")
@@ -71,6 +77,7 @@ class Agent:
     AMBIGUITY_GATE = True
     CALIBRATION_ENABLED = True
     LLM_COOLDOWN = 30.0
+    STRICT_CLEAN = os.environ.get("AGENT_STRICT_CLEAN", "0") == "1"
     COLLECT = None
 
     def __init__(self, tools):
@@ -99,17 +106,25 @@ class Agent:
         self.unique_since = None
         self.last_search_key = None
         self.cache_key = None
+        self.search_failed = False
         self.word_reason = []
 
     def _search(self, filters, query="", k=None):
         k = k or self.CANDIDATE_LIMIT
         self.searches_run += 1
+        self.search_failed = False
         if self.use_rezolve:
             try:
                 return self.rezolve.search(query, filters, k)
             except Exception:
+                self.metrics["rezolve_errors"] += 1
                 self.use_rezolve = False
-        return self.tools.search(query, filters, k=k)
+        try:
+            return self.tools.search(query, filters, k=k)
+        except Exception:
+            self.metrics["search_errors"] += 1
+            self.search_failed = True
+            return []
 
     @staticmethod
     def _apply_exclusions(hits, excluded):
@@ -120,10 +135,14 @@ class Agent:
 
     def _fetch(self, filters):
         hits = self._search(filters)
+        if self.search_failed:
+            self.cache_filters = self.cache_key = self.cache_hits = None
+            self.cache_complete = False
+            return []
         self.cache_filters = dict(filters)
         self.cache_key = tuple(sorted(filters.items()))
         self.cache_hits = hits
-        self.cache_complete = len(hits) < self.CANDIDATE_LIMIT
+        self.cache_complete = len(hits) < self.CANDIDATE_LIMIT and not getattr(hits, "has_more", False)
         return hits
 
     def _candidates(self, filters, excluded=None, force=False):
@@ -172,6 +191,8 @@ class Agent:
             return "connector"
         if w in CLAUSE_STARTERS or w in UNITS:
             return "starter"
+        if self.STRICT_CLEAN and w not in BENIGN_TAIL:
+            return "unknown"
         return "clean"
 
     def _predicted(self, explicit, hits):
@@ -296,6 +317,8 @@ class Agent:
             return self._why(out, "lag")
         if st.conflict:
             return self._why(out, "conflict")
+        if st.unknown_brand:
+            return self._why(out, "unknown_entity")
         if self.AMBIGUITY_GATE and self._ambiguous(st):
             return self._why(out, "ambiguous")
         if self.COMMIT_THRESHOLD and self.calibration and p < self.COMMIT_THRESHOLD:

@@ -78,6 +78,8 @@ COLOUR_SYN = {
     "nila": "blue", "safed": "white", "hara": "green", "hari": "green", "peela": "yellow", "pila": "yellow",
     "sunehri": "gold", "chandi": "silver", "chaandi": "silver", "grey": "grey", "tanned": "tan",
     "khaki": "beige", "cream": "beige", "offwhite": "white",
+    "blk": "black", "wht": "white", "gry": "grey", "nvy": "navy", "grn": "green", "mrn": "maroon", "brn": "brown",
+    "ylw": "yellow", "pnk": "pink", "bge": "beige", "olv": "olive",
 }
 EXTENDERS = {"navy": {"blue"}, "olive": {"green"}}
 BRAND_HEADS = {"kesar"}
@@ -87,6 +89,7 @@ NEGATORS = {"not", "without", "except", "excluding", "exclude", "avoid", "never"
 NEG_FILLERS = {"want", "wanted", "like", "need", "any", "a", "an", "the", "in", "with", "be", "it", "to", "prefer",
                "should", "shouldn't", "please", "have", "get", "show", "me", "i", "do", "does", "wish", "anything",
                "colour", "color", "brand", "of"}
+BUT_LEADS = {"any", "anything", "everything", "colour", "color", "brand", "one", "all", "anyone"}
 STOP_FUZZY = {"want", "need", "find", "show", "with", "this", "that", "have", "look", "looking", "like", "pair",
               "from", "make", "brand", "size", "week", "gift", "please", "thanks", "thank", "wedding", "office",
               "friend", "dikhao", "chahiye", "milega", "price", "budget", "under", "below", "within", "rupees",
@@ -206,6 +209,7 @@ class State:
         self.last_set = None
         self.excluded = {}
         self.conflict = False
+        self.unknown_brand = []
 
     def filters(self):
         f = {}
@@ -229,7 +233,8 @@ class State:
 
 CORRECTION_CUES = {"wait", "oops", "actually", "sorry", "rather", "mean", "meant", "nahi", "nahin", "matlab",
                    "hmm", "no", "change", "instead", "correction", "scratch", "bad", "hold", "whoops", "wrong", "nope",
-                   "undo", "cancel", "ignore", "forget", "replace", "swap", "kidding", "mistake", "galat", "nai"}
+                   "undo", "cancel", "ignore", "forget", "replace", "swap", "kidding", "mistake", "galat", "nai",
+                   "second", "thought", "hang", "rephrase", "ruko", "whoops"}
 
 
 def parse(words, lex):
@@ -265,7 +270,11 @@ def parse(words, lex):
         j = idx - 1
         while j >= 0 and low[j] in NEG_FILLERS:
             j -= 1
-        if j < 0 or low[j] not in NEGATORS:
+        if j < 0:
+            return False
+        if low[j] == "but":
+            return j > 0 and low[j - 1] in BUT_LEADS and raw[j].rstrip()[-1:] not in ".,;"
+        if low[j] not in NEGATORS:
             return False
         return raw[j].rstrip()[-1:] not in ".,;"
 
@@ -384,7 +393,7 @@ def parse(words, lex):
                 price = True
             else:
                 price = False
-            min_ctx = prev in MIN_CUES or (prev == "least" and prev2 == "at") \
+            min_ctx = (prev in MIN_CUES and prev2 not in NEGATORS and prev2 != "no") or (prev == "least" and prev2 == "at") \
                 or (prev == "than" and prev2 == "more" and (i < 3 or low[i - 3] not in ("not", "no")))
             if between and st.min_price is None and (price_before or prev == "between" or val >= 100):
                 min_ctx = True
@@ -431,6 +440,21 @@ def parse(words, lex):
     for slot, values in st.excluded.items():
         if getattr(st, slot) in values:
             st.conflict = True
+    for k in range(1, n):
+        tok = toks[k]
+        if not tok or not tok[0].isupper() or len(tok) < 3 or tok.isupper() or not tok.isalpha():
+            continue
+        marker = low[k - 1] in ("by", "from") or (k + 1 < n and low[k + 1] in ("brand", "ka"))
+        if not marker:
+            continue
+        w = low[k]
+        known = (w in lex.brand_single or w in lex.brand_heads or w in lex.colour_map or w in lex.cat_single
+                 or (low[k - 1], w) in lex.brand_multi or w in NUMBER_WORDS or w in STOP_FUZZY)
+        if not known:
+            fz = _fuzzy(w, lex)
+            known = fz is not None
+        if not known:
+            st.unknown_brand.append(tok)
     last = low[-1] if low else ""
     if last in CATEGORY_HEADS and last not in lex.cat_single:
         st.pending = True

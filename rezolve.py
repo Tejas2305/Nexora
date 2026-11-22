@@ -2,6 +2,10 @@ import json
 import os
 import urllib.request
 
+class HitList(list):
+    has_more = False
+
+
 API = os.environ.get("REZOLVE_API", "https://api.rezolvelabs.com/api/v1")
 
 
@@ -31,7 +35,12 @@ class RezolveSearch:
         results = data.get("data", {}).get("results") or data.get("results") or data.get("data") or []
         if isinstance(results, dict):
             results = results.get("items") or results.get("results") or []
-        out = []
+        has_more = False
+        for holder in (data, data.get("data") if isinstance(data.get("data"), dict) else {}):
+            if holder.get("hasMore") or holder.get("has_more"):
+                has_more = True
+        out = HitList()
+        out.has_more = has_more
         for r in results:
             meta = r.get("metadata") or r
             pid = r.get("id") or meta.get("product_id")
