@@ -1,0 +1,10 @@
+STRICT=False  DEV official: score 46.2, accuracy 1.000, wrong 0, earliness 10.5%
+STRICT=True  DEV official: score 46.0, accuracy 1.000, wrong 0, earliness 10.2%
+STRICT=False  diag_A: commits 252, wrong 15, brief-like wrong 0/158 (0.00% to 2.37%), unique score 45.1, accuracy 475/480, earliness 9.42%
+STRICT=True  diag_A: commits 232, wrong 12, brief-like wrong 0/147 (0.00% to 2.55%), unique score 43.8, accuracy 475/480, earliness 7.26%
+STRICT=False  cues_C: commits 60, wrong 27, brief-like wrong 27/60 (33.09% to 57.51%), unique score 35.0, accuracy 222/222, earliness 6.09%
+STRICT=True  cues_C: commits 18, wrong 0, brief-like wrong 0/18 (0.00% to 17.59%), unique score 42.0, accuracy 222/222, earliness 3.42%
+STRICT=False  fresh_D: commits 288, wrong 16, brief-like wrong 16/288 (3.45% to 8.83%), unique score 43.1, accuracy 386/401, earliness 12.97%
+STRICT=True  fresh_D: commits 214, wrong 0, brief-like wrong 0/214 (0.00% to 1.76%), unique score 43.4, accuracy 386/401, earliness 8.86%
+STRICT=False  final_B: commits 339, wrong 34, brief-like wrong 0/204 (0.00% to 1.85%), unique score 45.0, accuracy 565/574, earliness 9.59%
+STRICT=True  final_B: commits 308, wrong 31, brief-like wrong 0/190 (0.00% to 1.98%), unique score 43.6, accuracy 565/574, earliness 7.27%

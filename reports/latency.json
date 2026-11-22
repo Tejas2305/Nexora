@@ -1,0 +1,12 @@
+{
+ "dev": {
+  "ms_per_word_mean": 0.03426204213527584,
+  "ms_per_word_p95": 0.21066699991934001,
+  "ms_to_first_commit_mean": 0.4259753031504042
+ },
+ "synthetic_heldout": {
+  "ms_per_word_mean": 0.03517154783355304,
+  "ms_per_word_p95": 0.21508399913727771,
+  "ms_to_first_commit_mean": 0.4193052552058463
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "fast|category|n|0": [
+  470,
+  470
+ ],
+ "fast|category|n|1": [
+  108,
+  108
+ ],
+ "fast|max_price|n|0": [
+  230,
+  230
+ ],
+ "fast|max_price|n|1": [
+  48,
+  48
+ ],
+ "lag|brand|n|0": [
+  292,
+  292
+ ],
+ "lag|brand|n|1": [
+  89,
+  89
+ ],
+ "lag|category|n|0": [
+  21,
+  21
+ ],
+ "lag|category|n|1": [
+  3,
+  3
+ ],
+ "lag|colour|n|0": [
+  411,
+  411
+ ],
+ "lag|colour|n|1": [
+  94,
+  94
+ ],
+ "lag|max_price|n|0": [
+  49,
+  49
+ ],
+ "lag|max_price|n|1": [
+  7,
+  7
+ ],
+ "lag|size|n|0": [
+  418,
+  418
+ ],
+ "lag|size|n|1": [
+  106,
+  106
+ ]
+}

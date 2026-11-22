@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+.env
+*.env.local
+synthetic.jsonl
+scratch/
+*.tmp
+.venv/
+.idea/
+.vscode/
