@@ -1,12 +1,12 @@
 {
  "dev": {
-  "ms_per_word_mean": 0.03426204213527584,
-  "ms_per_word_p95": 0.21066699991934001,
-  "ms_to_first_commit_mean": 0.4259753031504042
+  "ms_per_word_mean": 0.03975192201055544,
+  "ms_per_word_p95": 0.21841600027983077,
+  "ms_to_first_commit_mean": 0.4936470411425259
  },
  "synthetic_heldout": {
-  "ms_per_word_mean": 0.03517154783355304,
-  "ms_per_word_p95": 0.21508399913727771,
-  "ms_to_first_commit_mean": 0.4193052552058463
+  "ms_per_word_mean": 0.041047784555393645,
+  "ms_per_word_p95": 0.22179099869390484,
+  "ms_to_first_commit_mean": 0.49433675981415964
  }
 }

@@ -27,7 +27,7 @@ for ki, (kind, n) in enumerate(KINDS.items()):
             rec["id"] = "d" + rec["id"]
             rows.append(rec)
             i += 1
-with open(HERE / "fresh_D.jsonl", "w", encoding="utf-8") as fh:
+with open(HERE / "data" / "fresh_D.jsonl", "w", encoding="utf-8") as fh:
     for r in rows:
         fh.write(json.dumps(r) + "\n")
 print(len(rows), "requests")

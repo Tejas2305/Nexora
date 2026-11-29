@@ -1,0 +1,76 @@
+Cards for C. Say or type each request in your own words, one line each, starting with the card number.
+Use the exact numbers and names on the card. Do not copy the card's wording. Do not look at any product list.
+
+C01   Ask for: kurtas | colour yellow | brand Kesar Loom | size M | budget up to Rs 2600
+
+C02   Ask for: jeans | colour black | brand Urbanyx | size 32 | budget up to Rs 1600
+
+C03   Ask for: sneakers | colour white | brand Loomsy | size 11 | budget up to Rs 2900
+
+C04   Ask for: track pants | colour grey | brand Strydo | size XXL | budget up to Rs 1000
+
+C05   Ask for: shirts | colour olive | brand Loomsy | size XL | budget up to Rs 2300
+      First ask for brand Northweft, then change your mind and ask for brand Loomsy.
+
+C06   Ask for: hoodies | colour grey | brand Loomsy | size XS | budget up to Rs 3400
+      First ask for size M, then change your mind and ask for size XS.
+
+C07   Ask for: t-shirts | colour grey | brand Loomsy | size M | budget up to Rs 800
+      First ask for size XL, then change your mind and ask for size M.
+
+C08   Ask for: t-shirts | colour navy | brand Loomsy | size L | budget up to Rs 800
+      Say the rest of the request as if you were finished, then add the size at the very end as an afterthought.
+
+C09   Ask for: jackets | colour olive | brand Northweft | size L | budget up to Rs 1700
+
+C10   Ask for: wallets | colour black | brand Carrafel | budget up to Rs 700
+      Mix Hindi and English the way you really talk.
+
+C11   Ask for: running shoes | colour black | brand Pacevo | size 10 | budget up to Rs 3900
+      Say the rest of the request as if you were finished, then add the budget at the very end as an afterthought.
+
+C12   Ask for: running shoes | colour blue | brand Strydo | size 8 | budget up to Rs 5400
+
+C13   Ask for: dresses | colour navy | brand Loomsy | size S | budget up to Rs 2300
+
+C14   Ask for: shirts | colour black | brand Northweft | size XL | budget up to Rs 900
+
+C15   Ask for: kurtas | colour green | brand Tanaro | size XL | budget up to Rs 1000
+
+C16   Ask for: running shoes | colour red | brand Strydo | size 8 | budget up to Rs 2200
+      Say the rest of the request as if you were finished, then add the size at the very end as an afterthought.
+
+C17   Ask for: sandals | colour grey | brand Urbanyx | size 7 | budget up to Rs 700
+      Say the rest of the request as if you were finished, then add the size at the very end as an afterthought.
+
+C18   Ask for: dresses | colour yellow | brand Mehrin | size XL | budget up to Rs 3400
+      Say the rest of the request as if you were finished, then add the size at the very end as an afterthought.
+
+C19   Ask for: kurtas | colour yellow | brand Mehrin | size L | budget up to Rs 900
+
+C20   Ask for: caps | colour black | brand Pacevo | budget up to Rs 600
+
+C21   Ask for: running shoes | colour blue | brand Kudova | size 7 | budget up to Rs 1900
+
+C22   Ask for: running shoes | colour white | brand Kudova | size 8 | budget up to Rs 4200
+      Mix Hindi and English the way you really talk.
+
+C23   Ask for: sneakers | colour navy | brand Kudova | size 11 | budget up to Rs 7000
+      First ask for colour grey, then change your mind and ask for colour navy.
+
+C24   Ask for: running shoes | colour black | brand Zentrail | size 6 | budget up to Rs 6000
+      First ask for brand Pacevo, then change your mind and ask for brand Zentrail.
+
+C25   Ask for: jeans | colour black | brand Urbanyx | size 30 | budget up to Rs 1600
+
+C26   Ask for: sandals | colour navy | brand Kudova | size 8 | budget up to Rs 3200
+
+C27   Ask for: sandals | colour olive | brand Urbanyx | size 6 | budget up to Rs 700
+      Mix Hindi and English the way you really talk.
+
+C28   Ask for: kurtas | colour white | brand Kesar Loom | size XL | budget up to Rs 700
+
+C29   Ask for: jackets | colour black | brand Urbanyx | size XS | budget up to Rs 3100
+
+C30   Ask for: sneakers | colour grey | brand Loomsy | size 6 | budget up to Rs 7500
+      First ask for size 10, then change your mind and ask for size 6.

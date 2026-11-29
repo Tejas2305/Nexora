@@ -10,11 +10,11 @@ import run as R
 
 SETS = {
     "dev": None,
-    "A": HERE / "diag_A.jsonl",
-    "B": HERE / "final_B.jsonl",
-    "C": HERE / "cues_C.jsonl",
-    "D": HERE / "fresh_D.jsonl",
-    "ADV": HERE / "adversarial.jsonl",
+    "A": HERE / "data" / "diag_A.jsonl",
+    "B": HERE / "data" / "final_B.jsonl",
+    "C": HERE / "data" / "cues_C.jsonl",
+    "D": HERE / "data" / "fresh_D.jsonl",
+    "ADV": HERE / "data" / "adversarial.jsonl",
 }
 
 
@@ -30,7 +30,17 @@ def load_dev():
     return out
 
 
+def as_record(d):
+    return {"id": d["id"], "kind": "plain", "text": d["text"], "words": d["words"], "seed": 0,
+            "constraints": d["filters"], "satisfying": [d["target"]], "n_satisfying": 1, "indeterminate": False,
+            "target": d["target"], "edit_start": None, "note": "", "tags": d["tags"]}
+
+
 def load_set(name):
+    if name in ("HW", "HWfit", "HWtest"):
+        import handwritten_split as H
+        everything, fit, test = H.load()
+        return [as_record(d) for d in {"HW": everything, "HWfit": fit, "HWtest": test}[name]]
     return load_dev() if name == "dev" else R.load(SETS[name])
 
 
@@ -55,9 +65,9 @@ def measure(reqs, overrides, brief_only):
 
 def configs():
     return [("strict + lexicon (default)", {}),
-            ("lenient + lexicon", {"STRICT_CLEAN": False}),
-            ("strict, no lexicon", {"CUE_LEXICON": False}),
-            ("lenient, no lexicon", {"STRICT_CLEAN": False, "CUE_LEXICON": False})]
+            ("lenient + lexicon", {"strict_clean": False}),
+            ("strict, no lexicon", {"cue_lexicon": False}),
+            ("lenient, no lexicon", {"strict_clean": False, "cue_lexicon": False})]
 
 
 def main():

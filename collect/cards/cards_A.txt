@@ -1,0 +1,76 @@
+Cards for A. Say or type each request in your own words, one line each, starting with the card number.
+Use the exact numbers and names on the card. Do not copy the card's wording. Do not look at any product list.
+
+A01   Ask for: running shoes | colour blue | brand Strydo | size 10 | budget up to Rs 5400
+
+A02   Ask for: kurtas | colour blue | brand Kesar Loom | size S | budget up to Rs 2600
+
+A03   Ask for: t-shirts | colour yellow | brand Pacevo | size M | budget up to Rs 700
+
+A04   Ask for: jeans | colour navy | brand Urbanyx | size 30 | budget up to Rs 1900
+
+A05   Ask for: jackets | colour brown | brand Urbanyx | size XXL | budget up to Rs 1600
+      First ask for colour navy, then change your mind and ask for colour brown.
+
+A06   Ask for: jackets | colour olive | brand Urbanyx | size XXL | budget up to Rs 1600
+
+A07   Ask for: dresses | colour red | brand Tanaro | size XS | budget up to Rs 1100
+
+A08   Ask for: backpacks | colour navy | brand Urbanyx | budget up to Rs 1100
+      Say the rest of the request as if you were finished, then add the colour at the very end as an afterthought.
+
+A09   Ask for: shirts | colour pink | brand Northweft | size XL | budget up to Rs 900
+
+A10   Ask for: running shoes | colour blue | brand Pacevo | size 8 | budget up to Rs 3900
+      First ask for brand Zentrail, then change your mind and ask for brand Pacevo.
+
+A11   Ask for: shirts | colour beige | brand Loomsy | size S | budget up to Rs 1600
+      Say the rest of the request as if you were finished, then add the size at the very end as an afterthought.
+
+A12   Ask for: kurtas | colour maroon | brand Kesar Loom | size XS | budget up to Rs 2600
+
+A13   Ask for: jeans | colour blue | brand Northweft | size 36 | budget up to Rs 1700
+      First ask for brand Urbanyx, then change your mind and ask for brand Northweft.
+
+A14   Ask for: running shoes | colour green | brand Strydo | size 7 | budget up to Rs 5600
+
+A15   Ask for: t-shirts | colour navy | brand Pacevo | size L | budget up to Rs 700
+      First ask for colour white, then change your mind and ask for colour navy.
+
+A16   Ask for: track pants | colour grey | brand Zentrail | size XS | budget up to Rs 1700
+      Say the rest of the request as if you were finished, then add the budget at the very end as an afterthought.
+
+A17   Ask for: headphones | colour white | brand Sonquil | budget up to Rs 800
+
+A18   Ask for: sneakers | colour black | brand Pacevo | size 7 | budget up to Rs 5600
+
+A19   Ask for: hoodies | colour navy | brand Pacevo | size L | budget up to Rs 1900
+      Mix Hindi and English the way you really talk.
+
+A20   Ask for: sandals | colour navy | brand Strydo | size 9 | budget up to Rs 1400
+      First ask for size 8, then change your mind and ask for size 9.
+
+A21   Ask for: jackets | colour beige | brand Zentrail | size S | budget up to Rs 3700
+
+A22   Ask for: jeans | colour grey | brand Urbanyx | size 32 | budget up to Rs 1600
+
+A23   Ask for: sneakers | colour beige | brand Pacevo | size 7 | budget up to Rs 2500
+
+A24   Ask for: shirts | colour beige | brand Tanaro | size S | budget up to Rs 2000
+
+A25   Ask for: sandals | colour navy | brand Strydo | size 7 | budget up to Rs 1400
+      First ask for size 10, then change your mind and ask for size 7.
+
+A26   Ask for: wallets | colour tan | brand Tanaro | budget up to Rs 600
+      Mix Hindi and English the way you really talk.
+
+A27   Ask for: kurtas | colour maroon | brand Tanaro | size S | budget up to Rs 1100
+      Say the rest of the request as if you were finished, then add the colour at the very end as an afterthought.
+
+A28   Ask for: hoodies | colour maroon | brand Pacevo | size S | budget up to Rs 1200
+
+A29   Ask for: caps | colour beige | brand Strydo | budget up to Rs 800
+      Mix Hindi and English the way you really talk.
+
+A30   Ask for: hoodies | colour olive | brand Strydo | size L | budget up to Rs 1200
+      Say the rest of the request as if you were finished, then add the size at the very end as an afterthought.

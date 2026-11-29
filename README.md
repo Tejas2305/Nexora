@@ -1,64 +1,97 @@
-# Anticipatory commerce agent (AgentX Challenge 1)
+# aage: anticipatory commerce agent (AgentX Challenge 1)
 
-A shopping agent that reads a request one word at a time, searches early, and commits to a product only when it is safe.
-Python 3.9+, standard library only. The organisers' original readme is in `STARTER_KIT_README.md`.
+A shopping agent that reads a request one word at a time, searches early, and commits to a product only when it is safe to. Python standard library only, no model in the loop.
 
-## 1. Problem
+**Result:** official dev score **46.0** (95% bootstrap 45.2 to 46.9) against the organisers' baseline of 20.0, accuracy 1.000, 0 wrong commits in 219. On 500 hand-authored requests (templated, one author, not collected from other people) it scores 43.7 against the baseline's 34.3. Dev is 300 requests and the hidden set will use wording dev does not contain, so read the limits first: [docs/RESULTS.md](docs/RESULTS.md).
 
-Requests like "black running shoes, size nine, under two thousand" arrive word by word. The score rewards committing the right product early,
-punishes any wrong commit, requires accuracy at least equal to the baseline, and charges for extra searches.
+## How it works
 
-## 2. What is different
+- **Search early, commit late.** One search after the second known filter, then local narrowing. A commit needs exactly one matching product from a complete result list, and a clean-word gate: the agent will not commit on a word it does not recognise as harmless, because that word may start a correction ("no wait", "swap it for", "arre nahi yaar").
+- **Corrections.** The last mention of a filter wins. Negations become exclusions. Correction cues hold commits.
+- **Why a rule gate.** A wrong commit costs 1.0 and committing one word earlier gains about 0.04, so a commit is only worth it above a break-even of about 96% confidence (derived from the `evaluate.py` constants by `scripts/calibrate.py`, using `gate.break_even`). Learned gates trained on synthetic data lost on the real dev set and were not adopted. Details and numbers are in [docs/RESULTS.md](docs/RESULTS.md).
+- **Deterministic.** No LLM and no network call is needed. Latency is about 0.1 ms per word.
 
-- **Search early, commit late.** One cheap search at the second known filter, then local narrowing. A commit needs a unique product *and* evidence that the shopper is not about to correct themselves.
-- **Corrections are first-class.** The last mention of a filter wins, correction cues hold commits, negations become exclusions.
-- **Rules first, LLM optional.** The measured system is deterministic. An LLM can only veto or help the final lookup, never trigger a commit.
-
-## 3. Architecture (as implemented)
-
-`nlu.parse` (explicit filters, exclusions, pending values) -> `Agent.observe` (cache, one search, commit gates) -> `Agent.finish` (full re-check). See `AUDIT.md` section 1 for the diagram.
-
-## 4. Early search
-
-After two known filters the agent runs one search for up to 100 products and keeps them. Later filters narrow that list locally. A new search happens only when a correction invalidates the list. Dev average: 1.06 searches per request. The largest possible first-search result in this catalogue is 49 products, so the 100 limit never truncates.
-
-## 5. Commit safety
-
-A commit is emitted only if exactly one product matches and none of these hold: a correction cue was just seen, the sentence just ended, a value is half spoken (`twenty`, `size`, `navy`), the word is a unit or connector, a negation is unresolved, or the category is ambiguous. By default it waits one clean word after the product is pinned; price and category completions commit immediately.
-
-## 6. Corrections and late constraints
-
-"black, no wait, white", "size 9, sorry size 8", "under 4000, actually under 3000" resolve to the last value. A late extra constraint cannot change an already unique product, so it is safe to ignore for commit timing. Negations ("not red") are applied as exclusions to the candidates.
-
-## 7. The LLM's actual role
-
-Off unless `ANTHROPIC_API_KEY` is set. When on, it proposes filters only when the rules cannot reach exactly one product (and optionally vetoes a commit). Its output is validated against catalogue values, and brands must appear in the request text. No live model has been measured; see `AUDIT.md` section 7.
-
-## 8. Run locally
+## Run it
 
 ```bash
-python3 server.py        # tester UI at http://localhost:8000 (tick "Live typing" to send each finished word)
-python3 demo.py "show me black Pacevo running shoes size nine under four thousand"
+python3 evaluate.py --agent agent.py --log results_dev.jsonl   # official scorer
+python3 -m unittest discover -s tests                          # 145 tests
+python3 app/server.py                                          # web app on http://localhost:8000
+python3 app/demo.py                                            # four scenarios, word by word, in the terminal
+python3 app/demo.py --fast --scenario held_correction
 ```
 
-Optional settings are in `.env.example`. None are needed.
+`results_dev.jsonl` is the `--log` deliverable: one line per dev request produced by the first command.
 
-## 9. Evaluate
+## Web app
 
-```bash
-python3 evaluate.py --agent agent.py --log results_dev.jsonl
-python3 -m unittest discover -s tests
-python3 benchmark.py && python3 safety_report.py && python3 calibration_report.py && python3 coverage_report.py
+`python3 app/server.py`, then open http://localhost:8000. Three tabs:
+
+- **Shop.** A storefront with a search bar. Each word goes to the agent as you type; the page shows the filters it understood, corrections (the replaced value struck through), how many products still fit, and the product it picked and how many words early. A microphone button uses the browser's speech-to-text (Chrome or Edge). If nothing matches every detail, it says which detail the closest product misses.
+- **Test Lab.** One request at a time: the four ready-made scenarios, random dev requests, live typing, injected search failures, a per-word trace table and that request's score with the formula written out.
+- **Benchmark.** Scores a whole set (dev, hand-authored, adversarial and two generated sets) with the same functions `evaluate.py` uses, then the baseline on the same requests. Shows the score breakdown, earliness histogram, results by request type and every request, each replayable in the Test Lab. The numbers equal `evaluate.py`'s output exactly.
+
+## Layout
+
+```
+agent.py              entry point evaluate.py loads (re-exports aage.agent.Agent)
+evaluate.py           starter kit: scorer and baseline (unchanged)
+search.py             starter kit: local catalogue search (unchanged)
+catalogue.csv         starter kit: 1,074 products
+dev.jsonl             starter kit: 300 dev requests
+results_dev.jsonl     deliverable: per-request log on dev
+aage/                 the agent
+  agent.py            orchestrator: observe and finish
+  word_parser.py      word classification
+  nlu.py              filter parsing: Hinglish numbers, colours, sizes, brands, negation
+  normalise.py        size, text and price normalisation
+  wordlists.py/.json  every hand-written word list, one test per entry
+  candidates.py       search, caching, exclusions, fallback counting
+  policy.py, gate.py  commit state, features, rule gate, break-even, optional learned gates
+  calibration.json    fitted parameters for the optional learned gates
+  config.py           AgentConfig: every tunable, passed to the constructor
+  rezolve.py          Rezolve Labs search client (optional, off without a key)
+app/                  demos
+  server.py, ui.html  web app: Shop, Test Lab, Benchmark
+  demo.py             terminal demo
+  faults.py           search failure injection
+  scenarios.json      the four demo scenarios
+scripts/              analysis and reports, run from the project root
+  calibrate.py        break-even threshold, learned-gate comparison, calibration.json
+  gate_train.py       learned-gate training used by calibrate.py
+  benchmark.py        synthetic-set benchmark and latency
+  safety_report.py    commit-safety report
+  coverage_report.py  test coverage per module
+  synth.py            synthetic request generator
+  setup_rezolve.py    uploads catalogue.csv to a Rezolve knowledge base
+holdout/              evaluation beyond dev: generators, sweeps, bootstrap tables
+  data/               the evaluation sets (hand-authored, adversarial, generated)
+  handwritten_spec/   templates the hand-authored set is built from
+collect/              kit for collecting real requests from other people
+tests/                unit and integration tests
+reports/              generated reports (every number in docs/RESULTS.md)
+docs/                 abstract, results, video script; older notes in docs/archive/
 ```
 
-## 10. Results (measured)
+`python3 holdout/results_table.py`, `holdout/knob_ablation.py`, `holdout/sweep.py` and `scripts/calibrate.py` regenerate everything in docs/RESULTS.md.
 
-| | score | accuracy | wrong commits | earliness | searches/request |
-|---|---|---|---|---|---|
-| Official baseline, dev (300 requests) | 20.0 | 0.527 | 0 | 0% | 1.53 |
-| This agent, dev (300 requests) | **46.2** (95% CI 45.4-47.0) | 1.000 | 0 of 221 commits | 10.5% | 1.06 |
-| This agent, synthetic held-out (1,500, not official) | 47.8 | 1.000 | 0 of 1,148 commits | 13.2% | 1.06 |
+## Rezolve Labs (optional)
 
-"0 wrong commits" means none were observed. On the dev sample the 95% upper bound on the true wrong-commit rate is 1.7% per commit.
-Synthetic requests come from our own generator (`synth.py`) and are not official results. Full ablations, per-tag and per-category tables are in `reports/`.
-The Rezolve Labs integration (`rezolve.py`) and the live LLM path have not been tested against the real services.
+The updated problem statement no longer requires Rezolve Labs. The client stays in the code and is off unless `REZOLVE_API_KEY` is set:
+
+- **Semantic product search**, `POST /product-discovery/search`, in `aage/rezolve.py`. Every call goes through `tools.record_search()`.
+- **Managed knowledge retrieval**, uploading `catalogue.csv` as a knowledge base, in `scripts/setup_rezolve.py`.
+
+No call to the live Rezolve API was made by any command in this work. Only a local stub server exercised the client, schema validation and fallback. Every number in this repository comes from the local `search.py`. With no key set the agent prints `Rezolve: off`.
+
+## What was cut
+
+An optional LLM slot extractor was removed because it could not be measured without an API key. An unmeasured model call in the pipeline was judged a liability.
+
+## Failure injection
+
+The web app and `app/demo.py` can make searches raise, time out, or return truncated results. The agent counts the errors, retries, never commits on a truncated result, and still reaches the right answer on the demo scenarios.
+
+## Known gaps
+
+Hidden-set wording is unknown. Python 3.9 is only grammar-checked (tests ran on 3.10, 3.11, 3.12, 3.15). `scripts/calibrate.py --check` does not reproduce `aage/calibration.json` exactly on Windows with Python 3.11 (the cause is not yet traced); the default agent does not use that file. See [docs/RESULTS.md](docs/RESULTS.md).

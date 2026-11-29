@@ -15,4 +15,4 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s tests
       - run: python evaluate.py --agent agent.py --no-baseline
-      - run: python calibrate.py --check
+      - run: python scripts/calibrate.py --check

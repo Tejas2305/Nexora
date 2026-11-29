@@ -25,7 +25,7 @@ for ki, (kind, n) in enumerate(KINDS.items()):
             rec["id"] = "c" + rec["id"]
             rows.append(rec)
             i += 1
-with open(HERE / "cues_C.jsonl", "w", encoding="utf-8") as fh:
+with open(HERE / "data" / "cues_C.jsonl", "w", encoding="utf-8") as fh:
     for r in rows:
         fh.write(json.dumps(r) + "\n")
 print(len(rows), "requests; cue phrases used:", len(NEW_CUES) + len(NEW_HI))

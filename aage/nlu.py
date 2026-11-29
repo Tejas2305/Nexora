@@ -1,0 +1,486 @@
+import csv
+import difflib
+import re
+from pathlib import Path
+
+from .wordlists import CORRECTION_CUES
+
+CATALOGUE = Path(__file__).resolve().parent.parent / "catalogue.csv"
+
+ONES = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+    "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6, "chhah": 6,
+    "cheh": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10, "gyarah": 11, "barah": 12, "terah": 13,
+    "chaudah": 14, "pandrah": 15, "solah": 16, "satrah": 17, "atharah": 18, "unnis": 19,
+    "bees": 20, "tees": 30, "chalis": 40, "pachas": 50, "saath": 60, "sattar": 70, "assi": 80, "nabbe": 90,
+    "dhai": 2.5, "dedh": 1.5,
+}
+TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+        "eighty": 80, "ninety": 90}
+HUNDRED = {"hundred", "sau"}
+THOUSAND = {"thousand", "hazaar", "hazar", "hajar"}
+SAADHE = {"saadhe", "sadhe", "sade"}
+NUMBER_WORDS = set(ONES) | set(TENS) | HUNDRED | THOUSAND | SAADHE | {"lakh"}
+JOINERS = {"and"}
+
+SIZE_WORDS = {
+    "xs": "XS", "s": "S", "m": "M", "l": "L", "xl": "XL", "xxl": "XXL", "2xl": "XXL", "3xl": "XXXL",
+    "small": "S", "medium": "M", "large": "L",
+}
+SIZE_CUES = {"size", "uk", "waist", "number", "sz"}
+PRICE_CUES_BEFORE = {"under", "below", "within", "max", "maximum", "upto", "budget", "rs", "inr", "rupees",
+                     "₹", "upper", "cap", "limit", "around", "about"}
+MIN_CUES = {"above", "over", "minimum", "min", "atleast", "exceeding"}
+PRICE_AFTER = {"tak", "rupees", "rupaye", "rs", "inr", "andar", "kam"}
+
+CATEGORY_SINGLE = {
+    "sneakers": "sneakers", "sneaker": "sneakers", "kicks": "sneakers", "trainers": "sneakers",
+    "sandals": "sandals", "sandal": "sandals", "slides": "sandals", "slide": "sandals",
+    "floaters": "sandals", "floater": "sandals", "flipflops": "sandals", "chappals": "sandals",
+    "runners": "running shoes", "runner": "running shoes",
+    "tshirt": "t-shirts", "tshirts": "t-shirts", "t-shirt": "t-shirts", "t-shirts": "t-shirts",
+    "tee": "t-shirts", "tees": "t-shirts",
+    "shirt": "shirts", "shirts": "shirts",
+    "hoodie": "hoodies", "hoodies": "hoodies", "sweatshirt": "hoodies", "sweatshirts": "hoodies",
+    "hooded": "hoodies", "hoody": "hoodies",
+    "jeans": "jeans", "jean": "jeans", "denim": "jeans", "denims": "jeans",
+    "trackpants": "track pants", "trackpant": "track pants", "joggers": "track pants",
+    "jogger": "track pants", "trackies": "track pants", "tracks": "track pants",
+    "kurta": "kurtas", "kurtas": "kurtas", "kurti": "kurtas",
+    "dress": "dresses", "dresses": "dresses", "gown": "dresses",
+    "jacket": "jackets", "jackets": "jackets", "blazer": "jackets",
+    "backpack": "backpacks", "backpacks": "backpacks", "rucksack": "backpacks", "rucksacks": "backpacks",
+    "bag": "backpacks", "bags": "backpacks", "knapsack": "backpacks",
+    "cap": "caps", "caps": "caps", "hat": "caps",
+    "headphones": "headphones", "headphone": "headphones", "headset": "headphones",
+    "headsets": "headphones", "earphones": "headphones", "earphone": "headphones",
+    "watch": "watches", "watches": "watches", "wristwatch": "watches", "wristwatches": "watches",
+    "wallet": "wallets", "wallets": "wallets", "purse": "wallets",
+}
+CATEGORY_PHRASES = {
+    ("running", "shoes"): "running shoes", ("running", "shoe"): "running shoes",
+    ("running", "sneakers"): "running shoes", ("jogging", "shoes"): "running shoes",
+    ("jogging", "shoe"): "running shoes", ("jogging", "sneakers"): "running shoes",
+    ("sports", "shoes"): "running shoes", ("sport", "shoes"): "running shoes",
+    ("casual", "shoes"): "sneakers", ("casual", "shoe"): "sneakers", ("casual", "sneakers"): "sneakers",
+    ("casual", "sneaker"): "sneakers",
+    ("t", "shirt"): "t-shirts", ("t", "shirts"): "t-shirts",
+    ("hooded", "sweatshirt"): "hoodies",
+    ("track", "pants"): "track pants", ("track", "pant"): "track pants", ("jogging", "pants"): "track pants",
+    ("bag", "pack"): "backpacks", ("bag", "packs"): "backpacks",
+    ("wrist", "watch"): "watches", ("wrist", "watches"): "watches",
+    ("pair", "of"): None,
+}
+CATEGORY_HEADS = {"running", "jogging", "casual", "t", "track", "wrist", "sports", "sport", "hooded", "bag"}
+COLOUR_SYN = {
+    "gray": "grey", "golden": "gold", "kaala": "black", "kala": "black", "kaali": "black",
+    "laal": "red", "lal": "red", "gulabi": "pink", "bhura": "brown", "bhure": "brown", "neela": "blue",
+    "nila": "blue", "safed": "white", "hara": "green", "hari": "green", "peela": "yellow", "pila": "yellow",
+    "sunehri": "gold", "chandi": "silver", "chaandi": "silver", "grey": "grey", "tanned": "tan",
+    "khaki": "beige", "cream": "beige", "offwhite": "white",
+    "blk": "black", "wht": "white", "gry": "grey", "nvy": "navy", "grn": "green", "mrn": "maroon", "brn": "brown",
+    "ylw": "yellow", "pnk": "pink", "bge": "beige", "olv": "olive",
+}
+EXTENDERS = {"navy": {"blue"}, "olive": {"green"}}
+BRAND_HEADS = {"kesar"}
+
+
+BUDGET_WORDS = {"price", "budget", "spending"}
+NEGATORS = {"not", "without", "except", "excluding", "exclude", "avoid", "never", "dont", "don't"}
+NEG_FILLERS = {"want", "wanted", "like", "need", "any", "a", "an", "the", "in", "with", "be", "it", "to", "prefer",
+               "should", "shouldn't", "please", "have", "get", "show", "me", "i", "do", "does", "wish", "anything",
+               "colour", "color", "brand", "of"}
+BUT_LEADS = {"any", "anything", "everything", "colour", "color", "brand", "one", "all", "anyone"}
+STOP_FUZZY = {"want", "need", "find", "show", "with", "this", "that", "have", "look", "looking", "like", "pair",
+              "from", "make", "brand", "size", "week", "gift", "please", "thanks", "thank", "wedding", "office",
+              "friend", "dikhao", "chahiye", "milega", "price", "budget", "under", "below", "within", "rupees",
+              "waist", "number", "small", "medium", "large", "extra", "double", "casual", "sorry", "wait",
+              "actually", "meant", "mean", "oops", "change", "flashy", "nothing", "more", "less", "than"}
+
+
+def _fuzzy(t, lex):
+    pools = (("brand", list(lex.brand_single), 0.84, lambda v: lex.brand_display[v]),
+             ("colour", list(lex.colour_map), 0.86, lambda v: lex.colour_map[v]),
+             ("category", list(lex.cat_single), 0.87, lambda v: lex.cat_single[v]))
+    best = None
+    for slot, pool, cutoff, conv in pools:
+        if slot == "category" and len(t) < 5:
+            continue
+        m = difflib.get_close_matches(t, pool, n=1, cutoff=cutoff)
+        if m and m[0][0] == t[0]:
+            r = difflib.SequenceMatcher(None, t, m[0]).ratio()
+            if best is None or r > best[0]:
+                best = (r, slot, conv(m[0]))
+    return (best[1], best[2]) if best else None
+
+
+def _clean(word):
+    w = word.strip().strip("\"'()[]!?;:").rstrip(".,")
+    return w
+
+
+class Lexicon:
+    def __init__(self, path=CATALOGUE):
+        with open(path, newline="", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        rows = [{k: (v or "") for k, v in r.items() if k is not None} for r in rows]
+        self.colours = {r["colour"].lower() for r in rows if r["colour"]}
+        self.brands = {r["brand"].lower() for r in rows if r["brand"]}
+        self.sizes = {r["size"].upper() for r in rows if r["size"]}
+        self.categories = {r["category"].lower() for r in rows if r["category"]}
+        cat_sizes = {}
+        for r in rows:
+            cat_sizes.setdefault(r["category"].lower(), set()).add(r["size"] != "")
+        self.sized = {c: True in v for c, v in cat_sizes.items()}
+        numeric = {}
+        for r in rows:
+            if r["size"].isdigit():
+                numeric[r["category"].lower()] = True
+        self.numeric_size_categories = set(numeric)
+        self.brand_multi = {tuple(b.split()): b for b in self.brands if " " in b}
+        self.brand_single = {b: b for b in self.brands if " " not in b}
+        self.brand_heads = {k[0] for k in self.brand_multi}
+        self.cat_single = {k: v for k, v in CATEGORY_SINGLE.items() if v in self.categories}
+        for c in self.categories:
+            self.cat_single.setdefault(c, c)
+        self.cat_phrases = {k: v for k, v in CATEGORY_PHRASES.items() if v is None or v in self.categories}
+        self.colour_map = {c: c for c in self.colours}
+        self.colour_map.update({k: v for k, v in COLOUR_SYN.items() if v in self.colours})
+        self.brand_display = {}
+        for r in rows:
+            self.brand_display[r["brand"].lower()] = r["brand"]
+        self.cat_display = {c: c for c in self.categories}
+
+
+def parse_number(tokens):
+    total, cur, seen, half = 0.0, 0.0, False, False
+    for t in tokens:
+        if t in JOINERS:
+            continue
+        if t in SAADHE:
+            half = True
+            continue
+        if t in ONES:
+            v = ONES[t]
+            if half:
+                v += 0.5
+                half = False
+            cur += v
+            seen = True
+        elif t in TENS:
+            cur += TENS[t]
+            seen = True
+        elif t in HUNDRED:
+            cur = (cur or 1) * 100
+            seen = True
+        elif t in THOUSAND:
+            total += (cur or 1) * 1000
+            cur = 0
+            seen = True
+        else:
+            return None
+    if not seen:
+        return None
+    return int(round(total + cur))
+
+
+def numeric_value(tok):
+    t = tok.replace("₹", "").replace(",", "")
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)(k?)", t)
+    if not m:
+        return None
+    v = float(m.group(1))
+    if m.group(2):
+        v *= 1000
+    return int(round(v))
+
+
+class State:
+    def __init__(self):
+        self.category = None
+        self.colour = None
+        self.brand = None
+        self.size = None
+        self.max_price = None
+        self.min_price = None
+        self.pending = False
+        self.pending_why = None
+        self.touched = {}
+        self.cue_seen = False
+        self.last_set = None
+        self.excluded = {}
+        self.conflict = False
+        self.unknown_brand = []
+        self.covered = set()
+
+    def filters(self):
+        f = {}
+        if self.category:
+            f["category"] = self.category
+        if self.colour:
+            f["colour"] = self.colour
+        if self.brand:
+            f["brand"] = self.brand
+        if self.size:
+            f["size"] = self.size
+        if self.max_price:
+            f["max_price"] = self.max_price
+        if self.min_price:
+            f["min_price"] = self.min_price
+        return f
+
+    def key(self):
+        return tuple(sorted(self.filters().items()))
+
+
+
+
+def parse(words, lex):
+    raw = list(words)
+    toks = [_clean(w) for w in raw]
+    low = [t.lower() for t in toks]
+    st = State()
+    n = len(toks)
+    i = 0
+
+    def setv(slot, value, idx):
+        if value is None:
+            return
+        old = getattr(st, slot)
+        if old is not None and old != value:
+            st.touched[slot] = st.touched.get(slot, 0) + 1
+        setattr(st, slot, value)
+        st.last_set = (slot, idx)
+
+    def span_number(j):
+        k = j
+        while k < n and (low[k] in NUMBER_WORDS or (low[k] in JOINERS and k + 1 < n and low[k + 1] in NUMBER_WORDS
+                                                    and k > j and not between)):
+            k += 1
+            if raw[k - 1].rstrip()[-1:] in ".,;":
+                break
+        if k == j:
+            return None, j
+        v = parse_number([t for t in low[j:k]])
+        return v, k
+
+    def negated(idx):
+        j = idx - 1
+        while j >= 0 and low[j] in NEG_FILLERS:
+            j -= 1
+        if j < 0:
+            return False
+        if low[j] == "but":
+            return j > 0 and low[j - 1] in BUT_LEADS and raw[j].rstrip()[-1:] not in ".,;"
+        if low[j] not in NEGATORS:
+            return False
+        return raw[j].rstrip()[-1:] not in ".,;"
+
+    def put(slot, value, idx):
+        if value is not None and negated(idx):
+            st.excluded.setdefault(slot, set()).add(value)
+        else:
+            setv(slot, value, idx)
+
+    between = False
+    prev_i = 0
+    while i < n:
+        if i - prev_i > 1:
+            st.covered.update(range(prev_i + 1, i))
+        prev_i = i
+        t = low[i]
+        orig = toks[i]
+        if not t:
+            i += 1
+            continue
+        if t in CORRECTION_CUES:
+            st.cue_seen = True
+        if t == "between":
+            between = True
+
+        if i + 1 < n and (t, low[i + 1]) in lex.brand_multi:
+            put("brand", lex.brand_display[lex.brand_multi[(t, low[i + 1])]], i)
+            i += 2
+            continue
+        if t in lex.brand_single:
+            put("brand", lex.brand_display[t], i)
+            i += 1
+            continue
+
+        if i + 1 < n and (t, low[i + 1]) in lex.cat_phrases:
+            v = lex.cat_phrases[(t, low[i + 1])]
+            if v:
+                put("category", v, i)
+                i += 2
+                continue
+            i += 2
+            continue
+        if t in ("cap", "caps") and i > 0 and low[i - 1] in BUDGET_WORDS:
+            i += 1
+            continue
+        if t in lex.cat_single and not (t == "bag" and i + 1 < n and low[i + 1] in ("pack", "packs")):
+            put("category", lex.cat_single[t], i)
+            i += 1
+            continue
+        if t == "bag":
+            put("category", "backpacks", i)
+            i += 1
+            continue
+
+        if t in lex.colour_map:
+            put("colour", lex.colour_map[t], i)
+            if t in EXTENDERS and i + 1 < n and low[i + 1] in EXTENDERS[t]:
+                i += 2
+            else:
+                i += 1
+            continue
+
+        if t == "extra" and i + 1 < n:
+            nxt = low[i + 1]
+            if nxt in ("small", "large"):
+                setv("size", "XS" if nxt == "small" else "XL", i)
+                i += 2
+                continue
+            if nxt == "extra" and i + 2 < n and low[i + 2] == "large":
+                setv("size", "XXL", i)
+                i += 3
+                continue
+        if t == "double" and i + 1 < n and low[i + 1] in ("xl", "x"):
+            setv("size", "XXL", i)
+            i += 2
+            continue
+        if t in ("triple",) and i + 1 < n and low[i + 1] == "xl":
+            setv("size", "XXXL", i)
+            i += 2
+            continue
+        if t in SIZE_WORDS and (orig.isupper() or len(t) > 1 or (i > 0 and low[i - 1] in SIZE_CUES)
+                                or (i + 1 < n and low[i + 1] in SIZE_CUES)):
+            if t in ("s", "m", "l") and not (orig.isupper() or (i > 0 and low[i - 1] in SIZE_CUES)
+                                               or (i + 1 < n and low[i + 1] in SIZE_CUES)):
+                i += 1
+                continue
+            if t in ("small", "medium", "large") and i > 0 and low[i - 1] == "extra":
+                i += 1
+                continue
+            setv("size", SIZE_WORDS[t], i)
+            i += 1
+            continue
+
+        is_digit = numeric_value(t) is not None
+        is_word = t in NUMBER_WORDS and t not in ("no",)
+        if is_digit or is_word:
+            if is_digit:
+                val, j = numeric_value(t), i + 1
+            else:
+                val, j = span_number(i)
+                if val is None:
+                    i += 1
+                    continue
+            prev = low[i - 1] if i > 0 else ""
+            prev2 = low[i - 2] if i > 1 else ""
+            nxt = low[j] if j < n else ""
+            nxt2 = low[j + 1] if j + 1 < n else ""
+            raw_tok = raw[i]
+            price_before = prev in PRICE_CUES_BEFORE or prev2 in PRICE_CUES_BEFORE or prev.endswith("₹") \
+                or prev in ("than", "to", "for") and prev2 in ("less", "more", "up", "under", "within", "only") \
+                or raw_tok.startswith("₹")
+            if prev in ("than", "to") and prev2 in ("more", "less", "up"):
+                price_before = True
+            price_after = nxt in PRICE_AFTER or (nxt == "se" and nxt2 in ("kam", "neeche")) \
+                or (nxt == "ke" and nxt2 == "andar") or (nxt in ("rupees", "rupaye", "rs"))
+            size_before = prev in SIZE_CUES
+            size_after = nxt in ("size", "waist", "uk", "number")
+            if is_digit and val >= 100:
+                price = True
+            elif is_digit and val < 100 and (price_before or price_after) and not (size_before or size_after):
+                price = True
+            elif is_word and val is not None and val >= 100:
+                price = True
+            else:
+                price = False
+            min_ctx = (prev in MIN_CUES and prev2 not in NEGATORS and prev2 != "no") or (prev == "least" and prev2 == "at") \
+                or (prev == "than" and prev2 == "more" and (i < 3 or low[i - 3] not in ("not", "no")))
+            if between and st.min_price is None and (price_before or prev == "between" or val >= 100):
+                min_ctx = True
+            if prev == "from" and nxt == "to" and (is_digit or is_word):
+                min_ctx = True
+                price = True
+            if price and (min_ctx or (st.max_price is None and st.min_price is not None and prev in ("and", "to"))):
+                if min_ctx:
+                    setv("min_price", val, i)
+                else:
+                    setv("max_price", val, i)
+                i = j
+                continue
+            if price and (price_before or price_after or val >= 100):
+                setv("max_price", val, i)
+                if j >= n and is_word and low[j - 1] not in HUNDRED:
+                    st.pending = True
+                    st.pending_why = "number-extending"
+                i = j
+                continue
+            if is_word and val is not None and val < 100 and price_before and j >= n:
+                st.pending = True
+                st.pending_why = "number-extending"
+            recent_cue = any(low[q] in CORRECTION_CUES for q in range(max(0, i - 3), i))
+            follows_size = st.last_set is not None and st.last_set[0] == "size" and st.last_set[1] >= i - 2
+            bare_fix = ((recent_cue or follows_size) and st.size is not None and str(val) in lex.sizes
+                        and not (price_before or price_after))
+            bare_size = ((is_digit or is_word) and not price and val < 100 and str(val) in lex.sizes and st.size is None
+                         and not (price_before or price_after) and st.category in lex.numeric_size_categories)
+            if size_before or size_after or bare_fix or bare_size:
+                if str(val) in lex.sizes:
+                    setv("size", str(val), i)
+                i = j
+                continue
+            i = j
+            continue
+        if len(t) >= 4 and t.isalpha() and t not in STOP_FUZZY:
+            m = _fuzzy(t, lex)
+            if m:
+                slot, value = m
+                setv(slot, value, i)
+                i += 1
+                continue
+        i += 1
+
+    if n - prev_i > 1:
+        st.covered.update(range(prev_i + 1, n))
+    for slot, values in st.excluded.items():
+        if getattr(st, slot) in values:
+            st.conflict = True
+    for k in range(1, n):
+        tok = toks[k]
+        if not tok or not tok[0].isupper() or len(tok) < 3 or tok.isupper() or not tok.isalpha():
+            continue
+        marker = low[k - 1] in ("by", "from") or (k + 1 < n and low[k + 1] in ("brand", "ka"))
+        if not marker:
+            continue
+        w = low[k]
+        known = (w in lex.brand_single or w in lex.brand_heads or w in lex.colour_map or w in lex.cat_single
+                 or (low[k - 1], w) in lex.brand_multi or w in NUMBER_WORDS or w in STOP_FUZZY)
+        if not known:
+            fz = _fuzzy(w, lex)
+            known = fz is not None
+        if not known:
+            st.unknown_brand.append(tok)
+    last = low[-1] if low else ""
+    if last in CATEGORY_HEADS and last not in lex.cat_single:
+        st.pending = True
+        st.pending_why = "category-head"
+    if last in lex.brand_heads:
+        st.pending = True
+        st.pending_why = "brand-head"
+    if last in ("extra", "double", "triple"):
+        st.pending = True
+        st.pending_why = "size-head"
+    if last in ("size", "uk", "waist", "number", "budget", "under", "below", "within", "max", "upto", "than"):
+        st.pending = True
+        st.pending_why = "awaiting-value"
+    if last in ("saadhe", "sadhe", "sade"):
+        st.pending = True
+    if last in ("running", "jogging", "casual") or (last == "t"):
+        st.pending = True
+    return st

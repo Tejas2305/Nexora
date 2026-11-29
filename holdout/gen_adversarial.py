@@ -133,7 +133,7 @@ def main():
             if rec:
                 mine.append(rec)
         rows += mine
-    with open(HERE / "adversarial.jsonl", "w", encoding="utf-8") as fh:
+    with open(HERE / "data" / "adversarial.jsonl", "w", encoding="utf-8") as fh:
         for row in rows:
             fh.write(json.dumps(row) + "\n")
     print(len(rows), "requests,", len(kinds), "kinds")

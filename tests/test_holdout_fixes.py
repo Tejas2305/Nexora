@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import evaluate
-from agent import Agent
-from nlu import Lexicon, parse
+from aage.agent import Agent
+from aage.nlu import Lexicon, parse
 
 LEX = Lexicon()
 
@@ -129,12 +129,10 @@ class StrictCleanHoldsOnUnknownWords(unittest.TestCase):
     ]
 
     def test_strict_is_the_default(self):
-        self.assertTrue(Agent.STRICT_CLEAN)
+        self.assertTrue(Agent(evaluate.Tools()).cfg.strict_clean)
 
     def run_with(self, text, strict):
-        class A(Agent):
-            STRICT_CLEAN = strict
-        a = A(evaluate.Tools())
+        a = Agent(evaluate.Tools(), strict_clean=strict)
         a.start("t")
         words = text.split()
         return [(i, o["commit"]) for i, w in enumerate(words, 1) for o in [a.observe(w) or {}] if o.get("commit")], words
@@ -149,18 +147,6 @@ class StrictCleanHoldsOnUnknownWords(unittest.TestCase):
     def test_strict_mode_still_commits_on_a_known_tail(self):
         commits, _ = self.run_with("black Pacevo running shoes size nine under four thousand for my brother", True)
         self.assertTrue(commits)
-
-
-class StrictCleanEnvSwitch(unittest.TestCase):
-    def test_env_var_turns_strict_mode_off(self):
-        import subprocess
-        code = "import agent; print(agent.Agent.STRICT_CLEAN)"
-        env = dict(__import__("os").environ, AGENT_STRICT_CLEAN="0")
-        out = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), env=env, capture_output=True, text=True).stdout.strip()
-        self.assertEqual(out, "False")
-        out = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT), capture_output=True, text=True).stdout.strip()
-        self.assertEqual(out, "True")
-
 
 class AdversarialCorrections(unittest.TestCase):
     CASES = [

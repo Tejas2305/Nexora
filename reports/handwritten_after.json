@@ -1,0 +1,140 @@
+{
+ "HW/strict": {
+  "requests": 500,
+  "unique_targets": 500,
+  "commits": 349,
+  "wrong": 0,
+  "wrong_rate": 0.0,
+  "wrong_ci": [
+   0.0,
+   0.010887605089649291
+  ],
+  "score": 43.67319913419914,
+  "score_ci": [
+   43.07222943722944,
+   44.29206926406926
+  ],
+  "accuracy": 0.998,
+  "earliness": 0.0637533189033189,
+  "failures": [
+   {
+    "id": "hw-0181",
+    "final_correct": false,
+    "wrong_commits": 0
+   }
+  ]
+ },
+ "HW/lenient": {
+  "requests": 500,
+  "unique_targets": 500,
+  "commits": 360,
+  "wrong": 0,
+  "wrong_rate": 0.0,
+  "wrong_ci": [
+   0.0,
+   0.010558440816003448
+  ],
+  "score": 44.25563636363637,
+  "score_ci": [
+   43.59841991341992,
+   44.915333333333336
+  ],
+  "accuracy": 0.998,
+  "earliness": 0.07346060606060606,
+  "failures": [
+   {
+    "id": "hw-0181",
+    "final_correct": false,
+    "wrong_commits": 0
+   }
+  ]
+ },
+ "HWfit/strict": {
+  "requests": 259,
+  "unique_targets": 259,
+  "commits": 179,
+  "wrong": 0,
+  "wrong_rate": 0.0,
+  "wrong_ci": [
+   1.6982760061159412e-18,
+   0.02101053589555112
+  ],
+  "score": 43.75860368717512,
+  "score_ci": [
+   42.96729011014726,
+   44.57539821825536
+  ],
+  "accuracy": 1.0,
+  "earliness": 0.06302949517235232,
+  "failures": []
+ },
+ "HWfit/lenient": {
+  "requests": 259,
+  "unique_targets": 259,
+  "commits": 185,
+  "wrong": 0,
+  "wrong_rate": 0.0,
+  "wrong_ci": [
+   0.0,
+   0.02034297527663396
+  ],
+  "score": 44.257149542863836,
+  "score_ci": [
+   43.45615838472981,
+   45.124722124722126
+  ],
+  "accuracy": 1.0,
+  "earliness": 0.0713385927671642,
+  "failures": []
+ },
+ "HWtest/strict": {
+  "requests": 241,
+  "unique_targets": 241,
+  "commits": 170,
+  "wrong": 0,
+  "wrong_rate": 0.0,
+  "wrong_ci": [
+   0.0,
+   0.022098277972591136
+  ],
+  "score": 43.58141581793034,
+  "score_ci": [
+   42.606599486267534,
+   44.51670528641483
+  ],
+  "accuracy": 0.995850622406639,
+  "earliness": 0.06453120415776017,
+  "failures": [
+   {
+    "id": "hw-0181",
+    "final_correct": false,
+    "wrong_commits": 0
+   }
+  ]
+ },
+ "HWtest/lenient": {
+  "requests": 241,
+  "unique_targets": 241,
+  "commits": 175,
+  "wrong": 0,
+  "wrong_rate": 0.0,
+  "wrong_ci": [
+   0.0,
+   0.021480460921843688
+  ],
+  "score": 44.254010166873236,
+  "score_ci": [
+   43.22745235400837,
+   45.22901510660847
+  ],
+  "accuracy": 0.995850622406639,
+  "earliness": 0.07574110997347512,
+  "failures": [
+   {
+    "id": "hw-0181",
+    "final_correct": false,
+    "wrong_commits": 0
+   }
+  ]
+ }
+}

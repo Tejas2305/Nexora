@@ -1,0 +1,76 @@
+Cards for B. Say or type each request in your own words, one line each, starting with the card number.
+Use the exact numbers and names on the card. Do not copy the card's wording. Do not look at any product list.
+
+B01   Ask for: hoodies | colour olive | brand Strydo | size XL | budget up to Rs 1200
+
+B02   Ask for: shirts | colour pink | brand Tanaro | size XXL | budget up to Rs 900
+
+B03   Ask for: t-shirts | colour green | brand Loomsy | size M | budget up to Rs 500
+
+B04   Ask for: kurtas | colour beige | brand Tanaro | size XXL | budget up to Rs 1200
+
+B05   Ask for: kurtas | colour beige | brand Kesar Loom | size M | budget up to Rs 700
+
+B06   Ask for: sneakers | colour grey | brand Loomsy | size 7 | budget up to Rs 7500
+      Mix Hindi and English the way you really talk.
+
+B07   Ask for: jeans | colour blue | brand Northweft | size 36 | budget up to Rs 1700
+      First ask for brand Tanaro, then change your mind and ask for brand Northweft.
+
+B08   Ask for: running shoes | colour blue | brand Pacevo | size 7 | budget up to Rs 3900
+
+B09   Ask for: jackets | colour beige | brand Urbanyx | size M | budget up to Rs 4500
+
+B10   Ask for: track pants | colour navy | brand Zentrail | size S | budget up to Rs 1700
+
+B11   Ask for: backpacks | colour navy | brand Zentrail | budget up to Rs 1200
+      First ask for budget Rs 2000, then change your mind and ask for budget Rs 1200.
+
+B12   Ask for: dresses | colour pink | brand Loomsy | size L | budget up to Rs 2300
+
+B13   Ask for: wallets | colour black | brand Carrafel | budget up to Rs 700
+      Say the rest of the request as if you were finished, then add the budget at the very end as an afterthought.
+
+B14   Ask for: track pants | colour black | brand Strydo | size S | budget up to Rs 1000
+      Mix Hindi and English the way you really talk.
+
+B15   Ask for: shirts | colour pink | brand Northweft | size L | budget up to Rs 900
+
+B16   Ask for: jackets | colour olive | brand Northweft | size L | budget up to Rs 1700
+      First ask for budget Rs 700, then change your mind and ask for budget Rs 1700.
+
+B17   Ask for: jeans | colour black | brand Tanaro | size 34 | budget up to Rs 1300
+      Say the rest of the request as if you were finished, then add the budget at the very end as an afterthought.
+
+B18   Ask for: sneakers | colour black | brand Kudova | size 9 | budget up to Rs 5700
+
+B19   Ask for: sandals | colour grey | brand Urbanyx | size 7 | budget up to Rs 700
+
+B20   Ask for: jeans | colour navy | brand Urbanyx | size 30 | budget up to Rs 1900
+      Say the rest of the request as if you were finished, then add the colour at the very end as an afterthought.
+
+B21   Ask for: dresses | colour yellow | brand Mehrin | size L | budget up to Rs 3400
+
+B22   Ask for: watches | colour blue | brand Horavo | budget up to Rs 2300
+      First ask for colour gold, then change your mind and ask for colour blue.
+
+B23   Ask for: sandals | colour navy | brand Urbanyx | size 8 | budget up to Rs 1100
+
+B24   Ask for: kurtas | colour pink | brand Mehrin | size XXL | budget up to Rs 1500
+
+B25   Ask for: sneakers | colour black | brand Kudova | size 8 | budget up to Rs 7000
+      Say the rest of the request as if you were finished, then add the size at the very end as an afterthought.
+
+B26   Ask for: sneakers | colour navy | brand Pacevo | size 9 | budget up to Rs 2500
+
+B27   Ask for: shirts | colour pink | brand Northweft | size S | budget up to Rs 900
+      Say the rest of the request as if you were finished, then add the size at the very end as an afterthought.
+
+B28   Ask for: jeans | colour black | brand Northweft | size 32 | budget up to Rs 1600
+      First ask for size 34, then change your mind and ask for size 32.
+
+B29   Ask for: running shoes | colour blue | brand Strydo | size 8 | budget up to Rs 5400
+      Mix Hindi and English the way you really talk.
+
+B30   Ask for: caps | colour black | brand Urbanyx | budget up to Rs 400
+      First ask for colour white, then change your mind and ask for colour black.

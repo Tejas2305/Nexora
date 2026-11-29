@@ -264,16 +264,16 @@
  {
   "config": "lenient + lexicon",
   "overrides": {
-   "STRICT_CLEAN": false
+   "strict_clean": false
   },
   "dev": {
    "requests": 300,
    "commits": 221,
    "wrong": 0,
    "wrong_rate": 0.0,
-   "score": 46.16183677086289,
+   "score": 46.10183677086289,
    "accuracy": 1.0,
-   "earliness": 0.10480839062549252,
+   "earliness": 0.10380839062549252,
    "by_kind": {
     "plain": [
      0,
@@ -283,7 +283,7 @@
   },
   "A": {
    "requests": 1230,
-   "commits": 158,
+   "commits": 157,
    "wrong": 0,
    "wrong_rate": 0.0,
    "score": 45.08372851008006,
@@ -324,7 +324,7 @@
     ],
     "late_category": [
      0,
-     38
+     37
     ],
     "misspell": [
      0,
@@ -354,12 +354,12 @@
   },
   "B": {
    "requests": 1476,
-   "commits": 204,
+   "commits": 203,
    "wrong": 0,
    "wrong_rate": 0.0,
-   "score": 45.03167517407509,
+   "score": 44.98210046614314,
    "accuracy": 0.9843205574912892,
-   "earliness": 0.09594023083388788,
+   "earliness": 0.09511398570168866,
    "by_kind": {
     "ambiguous": [
      0,
@@ -371,7 +371,7 @@
     ],
     "budget_correction": [
      0,
-     22
+     21
     ],
     "colour_negation": [
      0,
@@ -452,12 +452,12 @@
   },
   "D": {
    "requests": 720,
-   "commits": 288,
+   "commits": 287,
    "wrong": 16,
-   "wrong_rate": 0.05555555555555555,
-   "score": 43.14589504684507,
+   "wrong_rate": 0.05574912891986063,
+   "score": 43.10329321808364,
    "accuracy": 0.9625935162094763,
-   "earliness": 0.12965519176163232,
+   "earliness": 0.12894516128227515,
    "by_kind": {
     "brand_correction": [
      0,
@@ -477,7 +477,7 @@
     ],
     "late_category": [
      0,
-     56
+     55
     ],
     "plain": [
      0,
@@ -494,9 +494,9 @@
    "commits": 83,
    "wrong": 14,
    "wrong_rate": 0.1686746987951807,
-   "score": 33.78628725328231,
+   "score": 33.666801959164665,
    "accuracy": 1.0,
-   "earliness": 0.09616034311026066,
+   "earliness": 0.09416892154163321,
    "by_kind": {
     "correction_of_correction": [
      2,
@@ -528,7 +528,7 @@
  {
   "config": "strict, no lexicon",
   "overrides": {
-   "CUE_LEXICON": false
+   "cue_lexicon": false
   },
   "dev": {
    "requests": 300,
@@ -792,17 +792,17 @@
  {
   "config": "lenient, no lexicon",
   "overrides": {
-   "STRICT_CLEAN": false,
-   "CUE_LEXICON": false
+   "strict_clean": false,
+   "cue_lexicon": false
   },
   "dev": {
    "requests": 300,
    "commits": 242,
    "wrong": 21,
    "wrong_rate": 0.08677685950413223,
-   "score": 38.91117858719555,
+   "score": 38.85117858719555,
    "accuracy": 1.0,
-   "earliness": 0.1006307542310369,
+   "earliness": 0.0996307542310369,
    "by_kind": {
     "plain": [
      21,
@@ -812,9 +812,9 @@
   },
   "A": {
    "requests": 1230,
-   "commits": 249,
+   "commits": 248,
    "wrong": 80,
-   "wrong_rate": 0.321285140562249,
+   "wrong_rate": 0.3225806451612903,
    "score": 31.91349517927687,
    "accuracy": 0.9895833333333334,
    "earliness": 0.10043325298794785,
@@ -853,7 +853,7 @@
     ],
     "late_category": [
      0,
-     38
+     37
     ],
     "misspell": [
      0,
@@ -883,12 +883,12 @@
   },
   "B": {
    "requests": 1476,
-   "commits": 313,
+   "commits": 312,
    "wrong": 92,
-   "wrong_rate": 0.2939297124600639,
-   "score": 32.86947942286061,
+   "wrong_rate": 0.2948717948717949,
+   "score": 32.819904714928654,
    "accuracy": 0.9843205574912892,
-   "earliness": 0.10229620176312393,
+   "earliness": 0.10146995663092472,
    "by_kind": {
     "ambiguous": [
      0,
@@ -900,7 +900,7 @@
     ],
     "budget_correction": [
      0,
-     39
+     38
     ],
     "colour_negation": [
      0,
@@ -981,12 +981,12 @@
   },
   "D": {
    "requests": 720,
-   "commits": 335,
+   "commits": 334,
    "wrong": 50,
-   "wrong_rate": 0.14925373134328357,
-   "score": 37.66232583392663,
+   "wrong_rate": 0.1497005988023952,
+   "score": 37.6197240051652,
    "accuracy": 0.9625935162094763,
-   "earliness": 0.1380129949877215,
+   "earliness": 0.13730296450836432,
    "by_kind": {
     "brand_correction": [
      1,
@@ -1006,7 +1006,7 @@
     ],
     "late_category": [
      0,
-     56
+     55
     ],
     "plain": [
      0,
@@ -1023,9 +1023,9 @@
    "commits": 111,
    "wrong": 23,
    "wrong_rate": 0.2072072072072072,
-   "score": 26.845768757759945,
+   "score": 26.726283463642293,
    "accuracy": 1.0,
-   "earliness": 0.10548503485155457,
+   "earliness": 0.10349361328292712,
    "by_kind": {
     "correction_of_correction": [
      4,

@@ -2,10 +2,10 @@ import json
 import unittest
 from pathlib import Path
 
-import agent as agent_mod
+from aage import agent as agent_mod
 import evaluate
-import gate
-import gate_train as G
+from aage import gate
+from scripts import gate_train as G
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -38,7 +38,7 @@ class BreakEven(unittest.TestCase):
         self.assertGreater(small, large)
 
     def test_shipped_calibration_uses_the_scoring_constants(self):
-        data = json.loads((ROOT / "calibration.json").read_text(encoding="utf-8"))
+        data = json.loads((ROOT / "aage" / "calibration.json").read_text(encoding="utf-8"))
         self.assertEqual(data["w_early"], evaluate.W_EARLY)
         self.assertEqual(data["p_wrong"], evaluate.P_WRONG)
         want = gate.break_even(evaluate.W_EARLY, evaluate.P_WRONG, data["mean_words"], data["mean_early_words"])
@@ -50,28 +50,23 @@ class ReplayMatchesTheAgent(unittest.TestCase):
         reqs = dev_requests(40)
         tools = evaluate.Tools()
         live = agent_mod.Agent(tools)
-        saved = (agent_mod.Agent.POLICY, agent_mod.Agent.RECORDER)
-        try:
-            agent_mod.Agent.POLICY = G.Never()
-            agent_mod.Agent.RECORDER = []
-            recorder = agent_mod.Agent(evaluate.Tools())
-            for req in reqs:
-                live.start(req["id"])
-                actual = []
-                for t, word in enumerate(req["words"], 1):
-                    out = live.observe(word) or {}
-                    if out.get("commit"):
-                        actual.append((t, out["commit"]))
-                recorder.start(req["id"])
-                agent_mod.Agent.RECORDER.clear()
-                for word in req["words"]:
-                    recorder.observe(word)
-                request = {"id": req["id"], "kind": "plain", "truth": "multi", "n": len(req["words"]),
-                           "moments": [(t, pid, True, dict(f)) for t, pid, f in agent_mod.Agent.RECORDER]}
-                replayed = G.replay_probs(request, G.probs_for([request], gate.RuleGate())[0], 0.5)["commit_list"]
-                self.assertEqual(actual, replayed, msg=req["id"])
-        finally:
-            agent_mod.Agent.POLICY, agent_mod.Agent.RECORDER = saved
+        recorder = []
+        recording = agent_mod.Agent(evaluate.Tools(), policy=G.Never(), recorder=recorder)
+        for req in reqs:
+            live.start(req["id"])
+            actual = []
+            for t, word in enumerate(req["words"], 1):
+                out = live.observe(word) or {}
+                if out.get("commit"):
+                    actual.append((t, out["commit"]))
+            recording.start(req["id"])
+            recorder.clear()
+            for word in req["words"]:
+                recording.observe(word)
+            request = {"id": req["id"], "kind": "plain", "truth": "multi", "n": len(req["words"]),
+                       "moments": [(t, pid, True, dict(f)) for t, pid, f in recorder]}
+            replayed = G.replay_probs(request, G.probs_for([request], gate.RuleGate())[0], 0.5)["commit_list"]
+            self.assertEqual(actual, replayed, msg=req["id"])
 
 
 class Models(unittest.TestCase):
@@ -109,8 +104,8 @@ class Models(unittest.TestCase):
 
     def test_gate_round_trips_through_the_calibration_file(self):
         for which in ("logistic", "stumps"):
-            model = gate.load_gate(ROOT / "calibration.json", which, 0.96)
-            f = {n: 0.0 for n in json.loads((ROOT / "calibration.json").read_text(encoding="utf-8"))["features"]}
+            model = gate.load_gate(ROOT / "aage" / "calibration.json", which, 0.96)
+            f = {n: 0.0 for n in json.loads((ROOT / "aage" / "calibration.json").read_text(encoding="utf-8"))["features"]}
             f["rule_ok"] = 1.0
             self.assertTrue(0.0 <= model.probability(f) <= 1.0)
 
@@ -129,12 +124,12 @@ class AgentWithLearnedGate(unittest.TestCase):
         return commits
 
     def test_unreachable_threshold_blocks_every_commit(self):
-        model = gate.load_gate(ROOT / "calibration.json", "logistic", 1.01)
+        model = gate.load_gate(ROOT / "aage" / "calibration.json", "logistic", 1.01)
         self.assertEqual(self.run_dev(model), 0)
 
     def test_learned_gate_commits_through_the_agent(self):
-        p_star = json.loads((ROOT / "calibration.json").read_text(encoding="utf-8"))["p_star"]
-        model = gate.load_gate(ROOT / "calibration.json", "logistic", p_star)
+        p_star = json.loads((ROOT / "aage" / "calibration.json").read_text(encoding="utf-8"))["p_star"]
+        model = gate.load_gate(ROOT / "aage" / "calibration.json", "logistic", p_star)
         self.assertGreater(self.run_dev(model), 0)
 
 

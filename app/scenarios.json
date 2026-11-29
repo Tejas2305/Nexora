@@ -1,0 +1,18 @@
+[
+ {"id": "clean_early", "title": "Clean early commit",
+  "text": "I'm looking for blue Horavo wrist watch max twenty three hundred need it this week",
+  "target": "P1037", "inject": "none",
+  "note": "The product is pinned down by the price. The agent commits there, before the request ends."},
+ {"id": "held_correction", "title": "Correction held",
+  "text": "I'm looking for yellow dress Mehrin brand size XL. sorry, I meant M size for office",
+  "target": "P0522", "inject": "none",
+  "note": "One product already matches size XL. The agent holds because a correction is coming, then commits the right one."},
+ {"id": "hinglish", "title": "Hinglish request",
+  "text": "ek Carrafel navy blue backpack below 1500 chahiye",
+  "target": "P0891", "inject": "none",
+  "note": "Code-mixed wording, committed before the last word."},
+ {"id": "injected_failure", "title": "Search failure injected",
+  "text": "I'm looking for blue Horavo wrist watch max twenty three hundred need it this week",
+  "target": "P1037", "inject": "search_error",
+  "note": "The first two searches raise. The agent counts them, retries, and still commits the right product."}
+]

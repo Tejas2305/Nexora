@@ -353,9 +353,9 @@ def build(seed_base, scale, out):
 if __name__ == "__main__":
     which = sys.argv[1]
     if which == "A":
-        rows = build(80, 1.0, HERE / "diag_A.jsonl")
+        rows = build(80, 1.0, HERE / "data" / "diag_A.jsonl")
     else:
-        rows = build(90, 1.2, HERE / "final_B.jsonl")
+        rows = build(90, 1.2, HERE / "data" / "final_B.jsonl")
     from collections import Counter
     print(which, len(rows), dict(Counter(r["kind"] for r in rows)))
     print("truth classes:", dict(Counter("indeterminate" if r["indeterminate"] else "none" if r["n_satisfying"] == 0 else "unique" if r["n_satisfying"] == 1 else "multi" for r in rows)))

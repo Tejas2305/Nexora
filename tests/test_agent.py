@@ -8,9 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import evaluate
-import llm
-from agent import Agent
-from nlu import Lexicon, parse
+from aage.agent import Agent
+from aage.nlu import Lexicon, parse
 
 LEX = Lexicon()
 
@@ -76,9 +75,9 @@ class AgentTests(unittest.TestCase):
 class ModeTests(unittest.TestCase):
     TEXT = "show me black Pacevo running shoes size nine under four thousand for my brother"
 
-    def trace(self, agent_cls=Agent):
+    def trace(self, make=Agent):
         tools = evaluate.Tools()
-        a = agent_cls(tools)
+        a = make(tools)
         a.start("t")
         outs = [a.observe(w) for w in self.TEXT.split()]
         return a, tools, outs
@@ -106,68 +105,20 @@ class ModeTests(unittest.TestCase):
             def reason(self, f):
                 return "below_threshold"
 
-        class Blocked(Agent):
-            POLICY = Timid()
-        _, _, outs = self.trace(Blocked)
+        _, _, outs = self.trace(lambda tools: Agent(tools, policy=Timid()))
         self.assertFalse(any(o.get("commit") for o in outs))
 
     def test_progressive_mode_searches_more(self):
-        class Progressive(Agent):
-            SEARCH_MODE = "progressive"
         _, lean, _ = self.trace()
-        _, prog, _ = self.trace(Progressive)
+        _, prog, _ = self.trace(lambda tools: Agent(tools, search_mode="progressive"))
         self.assertGreater(prog.searches, lean.searches)
 
-    def test_llm_veto_blocks_commit_on_conflict(self):
-        class Vetoing(Agent):
-            LLM_MODE = "veto"
-        real_enabled, real_extract = llm.enabled, llm.extract
-        llm.enabled = lambda: True
-        llm.extract = lambda text, lex, post=None: {"colour": "white"}
-        try:
-            a, _, outs = self.trace(Vetoing)
-        finally:
-            llm.enabled, llm.extract = real_enabled, real_extract
-        self.assertFalse(any(o.get("commit") for o in outs))
-        self.assertGreater(a.metrics["llm_vetoes"], 0)
-
-    def test_llm_veto_allows_agreement(self):
-        class Vetoing(Agent):
-            LLM_MODE = "veto"
-        real_enabled, real_extract = llm.enabled, llm.extract
-        llm.enabled = lambda: True
-        llm.extract = lambda text, lex, post=None: {"colour": "black", "brand": "Pacevo"}
-        try:
-            _, _, outs = self.trace(Vetoing)
-        finally:
-            llm.enabled, llm.extract = real_enabled, real_extract
-        self.assertTrue(any(o.get("commit") for o in outs))
-
     def test_stale_session_update_is_rejected(self):
-        import server
+        from app import server
         sid = server.session_start()["id"]
         self.assertEqual(server.session_word({"id": sid, "version": 1, "word": "black"})[0], 200)
         code, body = server.session_word({"id": sid, "version": 1, "word": "late"})
         self.assertEqual((code, body["error"]), (409, "stale"))
-
-
-class LlmTests(unittest.TestCase):
-    def test_extract_validates_against_catalogue(self):
-        def fake(payload):
-            body = json.dumps({"category": "sneakers", "colour": "mauve", "brand": "pacevo", "size": "9",
-                               "max_price": 3500})
-            return {"content": [{"type": "text", "text": "ok " + body}]}
-
-        out = llm.extract("pacevo sneakers size 9 under 3500", LEX, post=fake)
-        self.assertEqual(out, {"category": "sneakers", "brand": "Pacevo", "size": "9", "max_price": 3500})
-
-    def test_disabled_without_key(self):
-        old = os.environ.pop("ANTHROPIC_API_KEY", None)
-        try:
-            self.assertFalse(llm.enabled())
-        finally:
-            if old:
-                os.environ["ANTHROPIC_API_KEY"] = old
 
 
 if __name__ == "__main__":

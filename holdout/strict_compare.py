@@ -1,3 +1,4 @@
+import functools
 import json
 import statistics
 import sys
@@ -7,22 +8,20 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import evaluate
-import agent as A
+from aage import agent as A
 import run as R
 
 
 def official_dev(strict):
-    class T(A.Agent):
-        STRICT_CLEAN = strict
     reqs = [json.loads(l) for l in open(HERE.parent / "dev.jsonl")]
-    res, _ = evaluate.run(T, reqs)
+    res, _ = evaluate.run(functools.partial(A.Agent, strict_clean=strict), reqs)
     s = evaluate.summarise(res)
     return s
 
 
 def on_set(path, strict):
     reqs = R.load(path)
-    rows, events, _ = R.run_set(reqs, {"STRICT_CLEAN": strict})
+    rows, events, _ = R.run_set(reqs, {"strict_clean": strict})
     uniq = [r for r in rows if r["truth"] == "unique"]
     wrong = [e for e in events if not e["satisfies_final"]]
     brief = [e for e in events if e["kind"] in R.BRIEF_LIKE]

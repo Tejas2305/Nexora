@@ -6,6 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import evaluate
+from app.faults import Failing
 import run as R
 
 
@@ -17,18 +18,6 @@ class Lossy(evaluate.Tools):
     def search(self, query="", filters=None, k=10):
         hits = super().search(query, filters, k)
         return [h for h in hits if self.rng.random() >= self.drop]
-
-
-class Failing(evaluate.Tools):
-    def __init__(self, every):
-        super().__init__()
-        self.every, self.n = every, 0
-
-    def search(self, query="", filters=None, k=10):
-        self.n += 1
-        if self.n % self.every == 0:
-            raise RuntimeError("backend error")
-        return super().search(query, filters, k)
 
 
 def line(name, reqs, ov=None, factory=None):
@@ -49,9 +38,9 @@ def main():
     print("| search condition | brief-like commits | wrong | unique final accuracy | searches/request |")
     print("|---|---|---|---|---|")
     print(line("exact official search (normal)", reqs))
-    print(line("candidate limit 3 (heavy truncation)", reqs, {"CANDIDATE_LIMIT": 3}))
-    print(line("candidate limit 10", reqs, {"CANDIDATE_LIMIT": 10}))
-    print(line("search budget 1", reqs, {"MAX_SEARCHES": 1}))
+    print(line("candidate limit 3 (heavy truncation)", reqs, {"candidate_limit": 3}))
+    print(line("candidate limit 10", reqs, {"candidate_limit": 10}))
+    print(line("search budget 1", reqs, {"max_searches": 1}))
     print(line("lossy backend drops 5% of results", reqs, None, lambda: Lossy(0.05, 1)))
     print(line("lossy backend drops 20% of results", reqs, None, lambda: Lossy(0.20, 1)))
     print(line("backend raises on every 4th call", reqs, None, lambda: Failing(4)))

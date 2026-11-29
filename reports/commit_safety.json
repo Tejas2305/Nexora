@@ -2,48 +2,49 @@
  {
   "set": "dev",
   "requests": 300,
-  "commit_attempts": 221,
-  "correct_commits": 221,
+  "commit_attempts": 219,
+  "correct_commits": 219,
   "wrong_commits": 0,
-  "wrong_rate_upper95": 0.017085806185332248,
+  "wrong_rate_upper95": 0.017239151038226253,
   "requests_with_reversal": 0,
   "premature_vs_oracle": 5,
-  "requests_with_no_early_commit": 79,
+  "requests_with_no_early_commit": 81,
   "requests_waiting_past_oracle": 163,
   "word_reasons": {
    "not_unique": 1256,
    "few_slots": 1066,
    "pending": 665,
-   "already_committed": 405,
-   "lag": 297,
-   "committed": 221,
+   "already_committed": 398,
+   "lag": 306,
+   "committed": 219,
    "hold": 77
   },
   "wait_past_oracle_by_reason": {
-   "lag": 159,
-   "pending": 73,
+   "lag": 166,
+   "pending": 74,
    "hold": 1
   }
  },
  {
   "set": "synthetic_heldout",
   "requests": 1500,
-  "commit_attempts": 1148,
-  "correct_commits": 1148,
+  "commit_attempts": 1133,
+  "correct_commits": 1133,
   "wrong_commits": 0,
-  "wrong_rate_upper95": 0.0033351808095835396,
+  "wrong_rate_upper95": 0.0033791866870459346,
   "requests_with_reversal": 0,
   "premature_vs_oracle": null,
-  "requests_with_no_early_commit": 352,
+  "requests_with_no_early_commit": 367,
   "requests_waiting_past_oracle": null,
   "word_reasons": {
    "few_slots": 5844,
-   "not_unique": 5128,
+   "not_unique": 5072,
    "pending": 3193,
-   "already_committed": 2741,
-   "hold": 1758,
-   "lag": 1563,
-   "committed": 1148
+   "already_committed": 2483,
+   "hold": 1834,
+   "lag": 1760,
+   "committed": 1133,
+   "incomplete_results": 56
   },
   "wait_past_oracle_by_reason": {}
  }

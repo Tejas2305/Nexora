@@ -1,11 +1,15 @@
 # Test coverage (line coverage via the standard-library trace module)
 
-Tests run: 51, failures: 0, errors: 0
+Tests run: 119, failures: 0, errors: 0
 
 | module | executable lines | executed | coverage |
 |---|---|---|---|
-| agent.py | 313 | 219 | 70% |
-| nlu.py | 404 | 282 | 70% |
-| llm.py | 66 | 42 | 64% |
-| server.py | 151 | 106 | 70% |
-| rezolve.py | 51 | 33 | 65% |
+| agent.py | 150 | 100 | 67% |
+| word_parser.py | 56 | 35 | 62% |
+| candidates.py | 110 | 86 | 78% |
+| policy.py | 64 | 51 | 80% |
+| gate.py | 102 | 68 | 67% |
+| nlu.py | 432 | 309 | 72% |
+| normalise.py | 34 | 25 | 74% |
+| rezolve.py | 134 | 90 | 67% |
+| server.py | 165 | 119 | 72% |

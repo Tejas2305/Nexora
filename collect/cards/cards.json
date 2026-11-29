@@ -1,0 +1,1336 @@
+[
+ {
+  "id": "A01",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "running shoes",
+   "colour": "blue",
+   "brand": "Strydo",
+   "size": "10",
+   "max_price": 5400
+  },
+  "target": "P0039",
+  "extra": ""
+ },
+ {
+  "id": "A02",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "blue",
+   "brand": "Kesar Loom",
+   "size": "S",
+   "max_price": 2600
+  },
+  "target": "P0591",
+  "extra": ""
+ },
+ {
+  "id": "A03",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "t-shirts",
+   "colour": "yellow",
+   "brand": "Pacevo",
+   "size": "M",
+   "max_price": 700
+  },
+  "target": "P0281",
+  "extra": ""
+ },
+ {
+  "id": "A04",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jeans",
+   "colour": "navy",
+   "brand": "Urbanyx",
+   "size": "30",
+   "max_price": 1900
+  },
+  "target": "P0430",
+  "extra": ""
+ },
+ {
+  "id": "A05",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "jackets",
+   "colour": "brown",
+   "brand": "Urbanyx",
+   "size": "XXL",
+   "max_price": 1600
+  },
+  "target": "P0790",
+  "extra": "First ask for colour navy, then change your mind and ask for colour brown."
+ },
+ {
+  "id": "A06",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jackets",
+   "colour": "olive",
+   "brand": "Urbanyx",
+   "size": "XXL",
+   "max_price": 1600
+  },
+  "target": "P0780",
+  "extra": ""
+ },
+ {
+  "id": "A07",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "dresses",
+   "colour": "red",
+   "brand": "Tanaro",
+   "size": "XS",
+   "max_price": 1100
+  },
+  "target": "P0475",
+  "extra": ""
+ },
+ {
+  "id": "A08",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "backpacks",
+   "colour": "navy",
+   "brand": "Urbanyx",
+   "max_price": 1100
+  },
+  "target": "P0883",
+  "extra": "Say the rest of the request as if you were finished, then add the colour at the very end as an afterthought."
+ },
+ {
+  "id": "A09",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "shirts",
+   "colour": "pink",
+   "brand": "Northweft",
+   "size": "XL",
+   "max_price": 900
+  },
+  "target": "P0329",
+  "extra": ""
+ },
+ {
+  "id": "A10",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "running shoes",
+   "colour": "blue",
+   "brand": "Pacevo",
+   "size": "8",
+   "max_price": 3900
+  },
+  "target": "P0054",
+  "extra": "First ask for brand Zentrail, then change your mind and ask for brand Pacevo."
+ },
+ {
+  "id": "A11",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "shirts",
+   "colour": "beige",
+   "brand": "Loomsy",
+   "size": "S",
+   "max_price": 1600
+  },
+  "target": "P0357",
+  "extra": "Say the rest of the request as if you were finished, then add the size at the very end as an afterthought."
+ },
+ {
+  "id": "A12",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "maroon",
+   "brand": "Kesar Loom",
+   "size": "XS",
+   "max_price": 2600
+  },
+  "target": "P0595",
+  "extra": ""
+ },
+ {
+  "id": "A13",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "jeans",
+   "colour": "blue",
+   "brand": "Northweft",
+   "size": "36",
+   "max_price": 1700
+  },
+  "target": "P0407",
+  "extra": "First ask for brand Urbanyx, then change your mind and ask for brand Northweft."
+ },
+ {
+  "id": "A14",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "running shoes",
+   "colour": "green",
+   "brand": "Strydo",
+   "size": "7",
+   "max_price": 5600
+  },
+  "target": "P0001",
+  "extra": ""
+ },
+ {
+  "id": "A15",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "t-shirts",
+   "colour": "navy",
+   "brand": "Pacevo",
+   "size": "L",
+   "max_price": 700
+  },
+  "target": "P0278",
+  "extra": "First ask for colour white, then change your mind and ask for colour navy."
+ },
+ {
+  "id": "A16",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "track pants",
+   "colour": "grey",
+   "brand": "Zentrail",
+   "size": "XS",
+   "max_price": 1700
+  },
+  "target": "P0845",
+  "extra": "Say the rest of the request as if you were finished, then add the budget at the very end as an afterthought."
+ },
+ {
+  "id": "A17",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "headphones",
+   "colour": "white",
+   "brand": "Sonquil",
+   "max_price": 800
+  },
+  "target": "P0981",
+  "extra": ""
+ },
+ {
+  "id": "A18",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "sneakers",
+   "colour": "black",
+   "brand": "Pacevo",
+   "size": "7",
+   "max_price": 5600
+  },
+  "target": "P0122",
+  "extra": ""
+ },
+ {
+  "id": "A19",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "hoodies",
+   "colour": "navy",
+   "brand": "Pacevo",
+   "size": "L",
+   "max_price": 1900
+  },
+  "target": "P0669",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "A20",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "sandals",
+   "colour": "navy",
+   "brand": "Strydo",
+   "size": "9",
+   "max_price": 1400
+  },
+  "target": "P0190",
+  "extra": "First ask for size 8, then change your mind and ask for size 9."
+ },
+ {
+  "id": "A21",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jackets",
+   "colour": "beige",
+   "brand": "Zentrail",
+   "size": "S",
+   "max_price": 3700
+  },
+  "target": "P0738",
+  "extra": ""
+ },
+ {
+  "id": "A22",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jeans",
+   "colour": "grey",
+   "brand": "Urbanyx",
+   "size": "32",
+   "max_price": 1600
+  },
+  "target": "P0398",
+  "extra": ""
+ },
+ {
+  "id": "A23",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "sneakers",
+   "colour": "beige",
+   "brand": "Pacevo",
+   "size": "7",
+   "max_price": 2500
+  },
+  "target": "P0141",
+  "extra": ""
+ },
+ {
+  "id": "A24",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "shirts",
+   "colour": "beige",
+   "brand": "Tanaro",
+   "size": "S",
+   "max_price": 2000
+  },
+  "target": "P0376",
+  "extra": ""
+ },
+ {
+  "id": "A25",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "sandals",
+   "colour": "navy",
+   "brand": "Strydo",
+   "size": "7",
+   "max_price": 1400
+  },
+  "target": "P0188",
+  "extra": "First ask for size 10, then change your mind and ask for size 7."
+ },
+ {
+  "id": "A26",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "wallets",
+   "colour": "tan",
+   "brand": "Tanaro",
+   "max_price": 600
+  },
+  "target": "P1065",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "A27",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "kurtas",
+   "colour": "maroon",
+   "brand": "Tanaro",
+   "size": "S",
+   "max_price": 1100
+  },
+  "target": "P0554",
+  "extra": "Say the rest of the request as if you were finished, then add the colour at the very end as an afterthought."
+ },
+ {
+  "id": "A28",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "hoodies",
+   "colour": "maroon",
+   "brand": "Pacevo",
+   "size": "S",
+   "max_price": 1200
+  },
+  "target": "P0636",
+  "extra": ""
+ },
+ {
+  "id": "A29",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "caps",
+   "colour": "beige",
+   "brand": "Strydo",
+   "max_price": 800
+  },
+  "target": "P0955",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "A30",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "hoodies",
+   "colour": "olive",
+   "brand": "Strydo",
+   "size": "L",
+   "max_price": 1200
+  },
+  "target": "P0691",
+  "extra": "Say the rest of the request as if you were finished, then add the size at the very end as an afterthought."
+ },
+ {
+  "id": "B01",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "hoodies",
+   "colour": "olive",
+   "brand": "Strydo",
+   "size": "XL",
+   "max_price": 1200
+  },
+  "target": "P0692",
+  "extra": ""
+ },
+ {
+  "id": "B02",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "shirts",
+   "colour": "pink",
+   "brand": "Tanaro",
+   "size": "XXL",
+   "max_price": 900
+  },
+  "target": "P0321",
+  "extra": ""
+ },
+ {
+  "id": "B03",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "t-shirts",
+   "colour": "green",
+   "brand": "Loomsy",
+   "size": "M",
+   "max_price": 500
+  },
+  "target": "P0309",
+  "extra": ""
+ },
+ {
+  "id": "B04",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "beige",
+   "brand": "Tanaro",
+   "size": "XXL",
+   "max_price": 1200
+  },
+  "target": "P0549",
+  "extra": ""
+ },
+ {
+  "id": "B05",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "beige",
+   "brand": "Kesar Loom",
+   "size": "M",
+   "max_price": 700
+  },
+  "target": "P0571",
+  "extra": ""
+ },
+ {
+  "id": "B06",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "sneakers",
+   "colour": "grey",
+   "brand": "Loomsy",
+   "size": "7",
+   "max_price": 7500
+  },
+  "target": "P0152",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "B07",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "jeans",
+   "colour": "blue",
+   "brand": "Northweft",
+   "size": "36",
+   "max_price": 1700
+  },
+  "target": "P0407",
+  "extra": "First ask for brand Tanaro, then change your mind and ask for brand Northweft."
+ },
+ {
+  "id": "B08",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "running shoes",
+   "colour": "blue",
+   "brand": "Pacevo",
+   "size": "7",
+   "max_price": 3900
+  },
+  "target": "P0053",
+  "extra": ""
+ },
+ {
+  "id": "B09",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jackets",
+   "colour": "beige",
+   "brand": "Urbanyx",
+   "size": "M",
+   "max_price": 4500
+  },
+  "target": "P0763",
+  "extra": ""
+ },
+ {
+  "id": "B10",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "track pants",
+   "colour": "navy",
+   "brand": "Zentrail",
+   "size": "S",
+   "max_price": 1700
+  },
+  "target": "P0843",
+  "extra": ""
+ },
+ {
+  "id": "B11",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "backpacks",
+   "colour": "navy",
+   "brand": "Zentrail",
+   "max_price": 1200
+  },
+  "target": "P0893",
+  "extra": "First ask for budget Rs 2000, then change your mind and ask for budget Rs 1200."
+ },
+ {
+  "id": "B12",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "dresses",
+   "colour": "pink",
+   "brand": "Loomsy",
+   "size": "L",
+   "max_price": 2300
+  },
+  "target": "P0486",
+  "extra": ""
+ },
+ {
+  "id": "B13",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "wallets",
+   "colour": "black",
+   "brand": "Carrafel",
+   "max_price": 700
+  },
+  "target": "P1070",
+  "extra": "Say the rest of the request as if you were finished, then add the budget at the very end as an afterthought."
+ },
+ {
+  "id": "B14",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "track pants",
+   "colour": "black",
+   "brand": "Strydo",
+   "size": "S",
+   "max_price": 1000
+  },
+  "target": "P0817",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "B15",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "shirts",
+   "colour": "pink",
+   "brand": "Northweft",
+   "size": "L",
+   "max_price": 900
+  },
+  "target": "P0328",
+  "extra": ""
+ },
+ {
+  "id": "B16",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "jackets",
+   "colour": "olive",
+   "brand": "Northweft",
+   "size": "L",
+   "max_price": 1700
+  },
+  "target": "P0720",
+  "extra": "First ask for budget Rs 700, then change your mind and ask for budget Rs 1700."
+ },
+ {
+  "id": "B17",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "jeans",
+   "colour": "black",
+   "brand": "Tanaro",
+   "size": "34",
+   "max_price": 1300
+  },
+  "target": "P0414",
+  "extra": "Say the rest of the request as if you were finished, then add the budget at the very end as an afterthought."
+ },
+ {
+  "id": "B18",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "sneakers",
+   "colour": "black",
+   "brand": "Kudova",
+   "size": "9",
+   "max_price": 5700
+  },
+  "target": "P0145",
+  "extra": ""
+ },
+ {
+  "id": "B19",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "sandals",
+   "colour": "grey",
+   "brand": "Urbanyx",
+   "size": "7",
+   "max_price": 700
+  },
+  "target": "P0176",
+  "extra": ""
+ },
+ {
+  "id": "B20",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "jeans",
+   "colour": "navy",
+   "brand": "Urbanyx",
+   "size": "30",
+   "max_price": 1900
+  },
+  "target": "P0430",
+  "extra": "Say the rest of the request as if you were finished, then add the colour at the very end as an afterthought."
+ },
+ {
+  "id": "B21",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "dresses",
+   "colour": "yellow",
+   "brand": "Mehrin",
+   "size": "L",
+   "max_price": 3400
+  },
+  "target": "P0523",
+  "extra": ""
+ },
+ {
+  "id": "B22",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "watches",
+   "colour": "blue",
+   "brand": "Horavo",
+   "max_price": 2300
+  },
+  "target": "P1037",
+  "extra": "First ask for colour gold, then change your mind and ask for colour blue."
+ },
+ {
+  "id": "B23",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "sandals",
+   "colour": "navy",
+   "brand": "Urbanyx",
+   "size": "8",
+   "max_price": 1100
+  },
+  "target": "P0226",
+  "extra": ""
+ },
+ {
+  "id": "B24",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "pink",
+   "brand": "Mehrin",
+   "size": "XXL",
+   "max_price": 1500
+  },
+  "target": "P0620",
+  "extra": ""
+ },
+ {
+  "id": "B25",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "sneakers",
+   "colour": "black",
+   "brand": "Kudova",
+   "size": "8",
+   "max_price": 7000
+  },
+  "target": "P0099",
+  "extra": "Say the rest of the request as if you were finished, then add the size at the very end as an afterthought."
+ },
+ {
+  "id": "B26",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "sneakers",
+   "colour": "navy",
+   "brand": "Pacevo",
+   "size": "9",
+   "max_price": 2500
+  },
+  "target": "P0138",
+  "extra": ""
+ },
+ {
+  "id": "B27",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "shirts",
+   "colour": "pink",
+   "brand": "Northweft",
+   "size": "S",
+   "max_price": 900
+  },
+  "target": "P0326",
+  "extra": "Say the rest of the request as if you were finished, then add the size at the very end as an afterthought."
+ },
+ {
+  "id": "B28",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "jeans",
+   "colour": "black",
+   "brand": "Northweft",
+   "size": "32",
+   "max_price": 1600
+  },
+  "target": "P0460",
+  "extra": "First ask for size 34, then change your mind and ask for size 32."
+ },
+ {
+  "id": "B29",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "running shoes",
+   "colour": "blue",
+   "brand": "Strydo",
+   "size": "8",
+   "max_price": 5400
+  },
+  "target": "P0037",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "B30",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "caps",
+   "colour": "black",
+   "brand": "Urbanyx",
+   "max_price": 400
+  },
+  "target": "P0962",
+  "extra": "First ask for colour white, then change your mind and ask for colour black."
+ },
+ {
+  "id": "C01",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "yellow",
+   "brand": "Kesar Loom",
+   "size": "M",
+   "max_price": 2600
+  },
+  "target": "P0587",
+  "extra": ""
+ },
+ {
+  "id": "C02",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jeans",
+   "colour": "black",
+   "brand": "Urbanyx",
+   "size": "32",
+   "max_price": 1600
+  },
+  "target": "P0394",
+  "extra": ""
+ },
+ {
+  "id": "C03",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "sneakers",
+   "colour": "white",
+   "brand": "Loomsy",
+   "size": "11",
+   "max_price": 2900
+  },
+  "target": "P0085",
+  "extra": ""
+ },
+ {
+  "id": "C04",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "track pants",
+   "colour": "grey",
+   "brand": "Strydo",
+   "size": "XXL",
+   "max_price": 1000
+  },
+  "target": "P0816",
+  "extra": ""
+ },
+ {
+  "id": "C05",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "shirts",
+   "colour": "olive",
+   "brand": "Loomsy",
+   "size": "XL",
+   "max_price": 2300
+  },
+  "target": "P0337",
+  "extra": "First ask for brand Northweft, then change your mind and ask for brand Loomsy."
+ },
+ {
+  "id": "C06",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "hoodies",
+   "colour": "grey",
+   "brand": "Loomsy",
+   "size": "XS",
+   "max_price": 3400
+  },
+  "target": "P0645",
+  "extra": "First ask for size M, then change your mind and ask for size XS."
+ },
+ {
+  "id": "C07",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "t-shirts",
+   "colour": "grey",
+   "brand": "Loomsy",
+   "size": "M",
+   "max_price": 800
+  },
+  "target": "P0297",
+  "extra": "First ask for size XL, then change your mind and ask for size M."
+ },
+ {
+  "id": "C08",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "t-shirts",
+   "colour": "navy",
+   "brand": "Loomsy",
+   "size": "L",
+   "max_price": 800
+  },
+  "target": "P0301",
+  "extra": "Say the rest of the request as if you were finished, then add the size at the very end as an afterthought."
+ },
+ {
+  "id": "C09",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jackets",
+   "colour": "olive",
+   "brand": "Northweft",
+   "size": "L",
+   "max_price": 1700
+  },
+  "target": "P0720",
+  "extra": ""
+ },
+ {
+  "id": "C10",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "wallets",
+   "colour": "black",
+   "brand": "Carrafel",
+   "max_price": 700
+  },
+  "target": "P1070",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "C11",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "running shoes",
+   "colour": "black",
+   "brand": "Pacevo",
+   "size": "10",
+   "max_price": 3900
+  },
+  "target": "P0064",
+  "extra": "Say the rest of the request as if you were finished, then add the budget at the very end as an afterthought."
+ },
+ {
+  "id": "C12",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "running shoes",
+   "colour": "blue",
+   "brand": "Strydo",
+   "size": "8",
+   "max_price": 5400
+  },
+  "target": "P0037",
+  "extra": ""
+ },
+ {
+  "id": "C13",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "dresses",
+   "colour": "navy",
+   "brand": "Loomsy",
+   "size": "S",
+   "max_price": 2300
+  },
+  "target": "P0491",
+  "extra": ""
+ },
+ {
+  "id": "C14",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "shirts",
+   "colour": "black",
+   "brand": "Northweft",
+   "size": "XL",
+   "max_price": 900
+  },
+  "target": "P0325",
+  "extra": ""
+ },
+ {
+  "id": "C15",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "green",
+   "brand": "Tanaro",
+   "size": "XL",
+   "max_price": 1000
+  },
+  "target": "P0626",
+  "extra": ""
+ },
+ {
+  "id": "C16",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "running shoes",
+   "colour": "red",
+   "brand": "Strydo",
+   "size": "8",
+   "max_price": 2200
+  },
+  "target": "P0071",
+  "extra": "Say the rest of the request as if you were finished, then add the size at the very end as an afterthought."
+ },
+ {
+  "id": "C17",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "sandals",
+   "colour": "grey",
+   "brand": "Urbanyx",
+   "size": "7",
+   "max_price": 700
+  },
+  "target": "P0176",
+  "extra": "Say the rest of the request as if you were finished, then add the size at the very end as an afterthought."
+ },
+ {
+  "id": "C18",
+  "kind": "late_constraint",
+  "tags": [
+   "late_constraint"
+  ],
+  "filters": {
+   "category": "dresses",
+   "colour": "yellow",
+   "brand": "Mehrin",
+   "size": "XL",
+   "max_price": 3400
+  },
+  "target": "P0524",
+  "extra": "Say the rest of the request as if you were finished, then add the size at the very end as an afterthought."
+ },
+ {
+  "id": "C19",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "yellow",
+   "brand": "Mehrin",
+   "size": "L",
+   "max_price": 900
+  },
+  "target": "P0602",
+  "extra": ""
+ },
+ {
+  "id": "C20",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "caps",
+   "colour": "black",
+   "brand": "Pacevo",
+   "max_price": 600
+  },
+  "target": "P0951",
+  "extra": ""
+ },
+ {
+  "id": "C21",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "running shoes",
+   "colour": "blue",
+   "brand": "Kudova",
+   "size": "7",
+   "max_price": 1900
+  },
+  "target": "P0046",
+  "extra": ""
+ },
+ {
+  "id": "C22",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "running shoes",
+   "colour": "white",
+   "brand": "Kudova",
+   "size": "8",
+   "max_price": 4200
+  },
+  "target": "P0020",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "C23",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "sneakers",
+   "colour": "navy",
+   "brand": "Kudova",
+   "size": "11",
+   "max_price": 7000
+  },
+  "target": "P0094",
+  "extra": "First ask for colour grey, then change your mind and ask for colour navy."
+ },
+ {
+  "id": "C24",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "running shoes",
+   "colour": "black",
+   "brand": "Zentrail",
+   "size": "6",
+   "max_price": 6000
+  },
+  "target": "P0077",
+  "extra": "First ask for brand Pacevo, then change your mind and ask for brand Zentrail."
+ },
+ {
+  "id": "C25",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jeans",
+   "colour": "black",
+   "brand": "Urbanyx",
+   "size": "30",
+   "max_price": 1600
+  },
+  "target": "P0393",
+  "extra": ""
+ },
+ {
+  "id": "C26",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "sandals",
+   "colour": "navy",
+   "brand": "Kudova",
+   "size": "8",
+   "max_price": 3200
+  },
+  "target": "P0194",
+  "extra": ""
+ },
+ {
+  "id": "C27",
+  "kind": "code_mixed",
+  "tags": [
+   "code_mixed"
+  ],
+  "filters": {
+   "category": "sandals",
+   "colour": "olive",
+   "brand": "Urbanyx",
+   "size": "6",
+   "max_price": 700
+  },
+  "target": "P0171",
+  "extra": "Mix Hindi and English the way you really talk."
+ },
+ {
+  "id": "C28",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "kurtas",
+   "colour": "white",
+   "brand": "Kesar Loom",
+   "size": "XL",
+   "max_price": 700
+  },
+  "target": "P0568",
+  "extra": ""
+ },
+ {
+  "id": "C29",
+  "kind": "plain",
+  "tags": [],
+  "filters": {
+   "category": "jackets",
+   "colour": "black",
+   "brand": "Urbanyx",
+   "size": "XS",
+   "max_price": 3100
+  },
+  "target": "P0730",
+  "extra": ""
+ },
+ {
+  "id": "C30",
+  "kind": "correction",
+  "tags": [
+   "correction"
+  ],
+  "filters": {
+   "category": "sneakers",
+   "colour": "grey",
+   "brand": "Loomsy",
+   "size": "6",
+   "max_price": 7500
+  },
+  "target": "P0151",
+  "extra": "First ask for size 10, then change your mind and ask for size 6."
+ }
+]

@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-import agent as agent_mod
+from aage import agent as agent_mod
 import evaluate
 
 
@@ -33,61 +33,47 @@ def truth_class(r):
     return "none" if r["n_satisfying"] == 0 else "unique" if r["n_satisfying"] == 1 else "multi"
 
 
-class Overrides:
-    def __init__(self, values):
-        self.values, self.saved = values, {}
-
-    def __enter__(self):
-        for k, v in self.values.items():
-            self.saved[k] = getattr(agent_mod.Agent, k)
-            setattr(agent_mod.Agent, k, v)
-
-    def __exit__(self, *a):
-        for k, v in self.saved.items():
-            setattr(agent_mod.Agent, k, v)
-
-
 def run_set(reqs, overrides=None, tools_factory=None):
     events, rows, per_word = [], [], []
-    with Overrides(overrides or {}):
-        tools = (tools_factory or evaluate.Tools)()
-        agent = agent_mod.Agent(tools)
-        for req in reqs:
-            tools.searches = 0
-            agent.start(req["id"])
-            agent.metrics.clear()
-            sat = set(req["satisfying"])
-            commits, current, prov_seen = [], None, {}
-            for t, word in enumerate(req["words"], 1):
-                t0 = time.perf_counter()
-                out = agent.observe(word) or {}
-                per_word.append(time.perf_counter() - t0)
-                if out.get("commit") and out["commit"] != current:
-                    current = out["commit"]
-                    commits.append((t, current))
-                    st = agent.last_state
-                    events.append({"id": req["id"], "kind": req["kind"], "truth": truth_class(req), "t": t,
-                                   "n_words": len(req["words"]), "prefix": " ".join(req["words"][:t]), "product": current,
-                                   "active": {"filters": st.filters(), "excluded": {k: sorted(v) for k, v in st.excluded.items()}},
-                                   "satisfies_final": current in sat, "edit_start": req["edit_start"],
-                                   "invalidated_by_later_text": (current not in sat) and req["kind"] in CORRECTION_KINDS, "final_commit": True})
-                elif agent.unique_since and agent.unique_since[0] != agent.committed:
-                    pid = agent.unique_since[0]
-                    prov_seen.setdefault(pid, t)
-            final = agent.finish() or current
-            wrong = [c for c in commits if c[1] not in sat]
-            row = {"id": req["id"], "kind": req["kind"], "truth": truth_class(req), "n_words": len(req["words"]),
-                   "commits": commits, "wrong_commits": len(wrong), "final": final, "searches": tools.searches,
-                   "final_valid": (final in sat) if final else False, "final_returned": final is not None,
-                   "tags": req["tags"], "wrong_provisional": sum(1 for p in prov_seen if p not in sat),
-                   "provisional_total": len(prov_seen), "first_commit": commits[0][0] if commits else None}
-            if row["truth"] == "unique":
-                official = evaluate.score_one({"id": req["id"], "words": req["words"], "target": req["target"], "tags": req["tags"],
-                                               "earliest": len(req["words"])}, commits, final, tools.searches, None)
-                row["score"] = official["score"]
-                row["early_share"] = official["early_share"]
-                row["correct"] = official["correct"]
-            rows.append(row)
+    settings = {k.lower(): v for k, v in (overrides or {}).items()}
+    tools = (tools_factory or evaluate.Tools)()
+    agent = agent_mod.Agent(tools, **settings)
+    for req in reqs:
+        tools.searches = 0
+        agent.start(req["id"])
+        agent.metrics.clear()
+        sat = set(req["satisfying"])
+        commits, current, prov_seen = [], None, {}
+        for t, word in enumerate(req["words"], 1):
+            t0 = time.perf_counter()
+            out = agent.observe(word) or {}
+            per_word.append(time.perf_counter() - t0)
+            if out.get("commit") and out["commit"] != current:
+                current = out["commit"]
+                commits.append((t, current))
+                st = agent.last_state
+                events.append({"id": req["id"], "kind": req["kind"], "truth": truth_class(req), "t": t,
+                               "n_words": len(req["words"]), "prefix": " ".join(req["words"][:t]), "product": current,
+                               "active": {"filters": st.filters(), "excluded": {k: sorted(v) for k, v in st.excluded.items()}},
+                               "satisfies_final": current in sat, "edit_start": req["edit_start"],
+                               "invalidated_by_later_text": (current not in sat) and req["kind"] in CORRECTION_KINDS, "final_commit": True})
+            elif agent.unique_since and agent.unique_since[0] != agent.committed:
+                pid = agent.unique_since[0]
+                prov_seen.setdefault(pid, t)
+        final = agent.finish() or current
+        wrong = [c for c in commits if c[1] not in sat]
+        row = {"id": req["id"], "kind": req["kind"], "truth": truth_class(req), "n_words": len(req["words"]),
+               "commits": commits, "wrong_commits": len(wrong), "final": final, "searches": tools.searches,
+               "final_valid": (final in sat) if final else False, "final_returned": final is not None,
+               "tags": req["tags"], "wrong_provisional": sum(1 for p in prov_seen if p not in sat),
+               "provisional_total": len(prov_seen), "first_commit": commits[0][0] if commits else None}
+        if row["truth"] == "unique":
+            official = evaluate.score_one({"id": req["id"], "words": req["words"], "target": req["target"], "tags": req["tags"],
+                                           "earliest": len(req["words"])}, commits, final, tools.searches, None)
+            row["score"] = official["score"]
+            row["early_share"] = official["early_share"]
+            row["correct"] = official["correct"]
+        rows.append(row)
     return rows, events, per_word
 
 
