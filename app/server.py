@@ -29,6 +29,10 @@ MAX_WORDS = 200
 MAX_JOBS = 8
 LOCK = threading.RLock()
 PAGE_PATH = HERE / "ui.html"
+WEB_DIST = HERE.parent / "web" / "dist"
+MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+        ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg",
+        ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8"}
 CATALOGUE = None
 CATALOGUE_LIST = None
 
@@ -360,8 +364,31 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, code, payload):
         return self._send(code, json.dumps(payload, ensure_ascii=False).encode("utf-8"))
 
+    def _static(self, path):
+        """Serve the built storefront (web/dist). Only files that exist; anything else is a 404."""
+        if not WEB_DIST.is_dir():
+            return False
+        rel = path.lstrip("/") or "index.html"
+        target = (WEB_DIST / rel).resolve()
+        if WEB_DIST.resolve() not in target.parents and target != WEB_DIST.resolve():
+            return False
+        if not target.is_file():
+            return False
+        body = target.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", MIME.get(target.suffix.lower(), "application/octet-stream"))
+        self.send_header("Content-Length", str(len(body)))
+        hashed = target.parent.name == "assets" and target.suffix in (".js", ".css")
+        self.send_header("Cache-Control", "public, max-age=31536000, immutable" if hashed
+                         else "public, max-age=3600" if target.suffix in (".webp", ".png") else "no-cache")
+        self.end_headers()
+        self.wfile.write(body)
+        return True
+
     def do_GET(self):
         url = urlparse(self.path)
+        if url.path.startswith("/api/"):
+            url = url._replace(path=url.path[4:])
         if url.path == "/scenarios":
             return self._json(200, scenarios())
         if url.path == "/example":
@@ -373,11 +400,17 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/bench/status":
             code, payload = bench_status(parse_qs(url.query))
             return self._json(code, payload)
+        if url.path == "/classic":
+            return self._send(200, page(), "text/html; charset=utf-8")
+        if self._static(url.path):
+            return
         if url.path in ("/", "/index.html"):
             return self._send(200, page(), "text/html; charset=utf-8")
         self._send(404, b"{}")
 
     def do_POST(self):
+        if self.path.startswith("/api/"):
+            self.path = self.path[4:]
         try:
             length = int(self.headers.get("Content-Length", 0))
         except ValueError:
@@ -432,5 +465,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("open http://localhost:8000")
-    ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    print(f"open http://localhost:{port}")
+    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

@@ -206,7 +206,11 @@ class HttpIntegrationTests(unittest.TestCase):
     def test_index_and_example(self):
         code, body = self.call("GET", "/")
         self.assertEqual(code, 200)
+        self.assertIn(b"AAGE", body)
+        code, body = self.call("GET", "/classic")
+        self.assertEqual(code, 200)
         self.assertIn(b"<title>aage", body)
+        self.assertEqual(self.call("GET", "/api/meta")[0], 200)
         code, body = self.call("GET", "/meta")
         self.assertEqual(code, 200)
         self.assertIn("dev", [d["key"] for d in json.loads(body)["datasets"]])

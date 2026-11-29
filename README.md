@@ -27,7 +27,9 @@ python3 app/demo.py --fast --scenario held_correction
 
 `python3 app/server.py`, then open http://localhost:8000. Three tabs:
 
-- **Shop.** A storefront with a search bar. Each word goes to the agent as you type; the page shows the filters it understood, corrections (the replaced value struck through), how many products still fit, and the product it picked and how many words early. A microphone button uses the browser's speech-to-text (Chrome or Edge). If nothing matches every detail, it says which detail the closest product misses.
+- **Shop.** The storefront in `web/` (React + Vite). Every word goes to the live Python agent through `/api/run`; the page shows what it understood, corrections (the replaced value struck through), "A or B" choices, exclusions ("instead of", "rather than"), how many products still fit, and the product it picked and how many words early. Test Lab replays real requests word by word with injected search faults and a ground-truth check. Benchmark scores the agent live on the dev and hold-out sets with the same arithmetic as `evaluate.py`. A microphone button uses the browser's free speech-to-text (Chrome or Edge; Opera shows a notice). Product photos are mapped from `catalogue.csv` only (brand, title, category, colour), so the CSV is the single source for products. The previous single-file page is still at `/classic`.
+
+  Run it: `python -m app.server` then open http://localhost:8000. The built site is in `web/dist`; after changing the UI run `cd web && npm install && npm run build`, or `npm run dev` (port 5173, proxies `/api` to the Python server).
 - **Test Lab.** One request at a time: the four ready-made scenarios, random dev requests, live typing, injected search failures, a per-word trace table and that request's score with the formula written out.
 - **Benchmark.** Scores a whole set (dev, hand-authored, adversarial and two generated sets) with the same functions `evaluate.py` uses, then the baseline on the same requests. Shows the score breakdown, earliness histogram, results by request type and every request, each replayable in the Test Lab. The numbers equal `evaluate.py`'s output exactly.
 
