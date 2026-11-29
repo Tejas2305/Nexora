@@ -111,7 +111,10 @@ class Agent:
         explicit = st.filters()
         excluded = st.excluded
         n = len(self.parser.words)
+        options = st.category_options
         out = {"filters": explicit, "confidence": 0.0, "version": self.version}
+        if options:
+            out["category_any"] = list(options)
         if excluded:
             out["excluded"] = {k: sorted(v) for k, v in excluded.items()}
         self.commit.update(obs.kind, obs.raw_end, obs.index)
@@ -126,6 +129,7 @@ class Agent:
         hits = self.cache.candidates(explicit, excluded)
         if hits is None:
             return self._why(out, "no_candidates")
+        hits = cand.within_options(hits, options)
         out["predicted"] = cand.predicted(explicit, hits)
         out["candidates"] = len(hits)
         out["complete"] = self.cache.complete
@@ -145,27 +149,44 @@ class Agent:
         out["hold_left"] = self.commit.hold_left
         return out
 
+    def _across_options(self, filters, options, excluded, text, limit):
+        """Best products when the shopper offered several categories: rank each category, then interleave."""
+        lists = []
+        for opt in options:
+            found = cand.apply_exclusions(self.cache.search({**filters, "category": opt}, text, k=limit), excluded)
+            if not found and filters:
+                found = cand.apply_exclusions(self.cache.search({"category": opt}, text, k=limit), excluded)
+            lists.append(found)
+        merged = [lst[i] for i in range(max(map(len, lists), default=0)) for lst in lists if i < len(lst)]
+        return merged
+
     def finish(self):
         st = self.parser.final_state()
         filters = st.filters()
         excluded = st.excluded
+        options = st.category_options
         limit = self.cfg.candidate_limit
         hits = None
-        if filters:
+        text = " ".join(self.parser.words)
+        if options:
+            hits = self._across_options(filters, options, excluded, text, limit)
+            if hits:
+                return hits[0]["product_id"]
+        elif filters:
             hits = self.cache.candidates(filters, excluded)
             if hits is None:
                 hits = self.cache.candidates(filters, excluded, force=True)
         relaxed = dict(filters)
         order = list(RELAXATION_ORDER)
-        text = " ".join(self.parser.words)
         while (not hits) and order:
             relaxed.pop(order.pop(0), None)
             if not relaxed:
                 break
-            hits = cand.apply_exclusions(self.cache.search(relaxed, text, k=limit), excluded)
+            hits = cand.within_options(cand.apply_exclusions(self.cache.search(relaxed, text, k=limit), excluded), options)
         if not hits:
             return self.committed
         if len(hits) > 1:
-            ranked = cand.apply_exclusions(self.cache.search(filters if filters else {}, text, k=limit), excluded)
+            ranked = cand.within_options(
+                cand.apply_exclusions(self.cache.search(filters if filters else {}, text, k=limit), excluded), options)
             hits = ranked or hits
         return hits[0]["product_id"]

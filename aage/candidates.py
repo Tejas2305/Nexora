@@ -43,6 +43,14 @@ def apply_exclusions(hits, excluded):
     return [p for p in hits if all(norm_text(p.get(slot)) not in vals for slot, vals in banned.items())]
 
 
+def within_options(hits, options):
+    """Keep only products in one of the categories the shopper offered ("jeans or track pants")."""
+    if not options or hits is None:
+        return hits
+    wanted = {norm_text(o) for o in options}
+    return [p for p in hits if norm_text(p.get("category")) in wanted]
+
+
 def predicted(explicit, hits):
     if not hits:
         return {}

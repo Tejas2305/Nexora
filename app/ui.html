@@ -879,7 +879,15 @@ function renderTry(){
 /* voice */
 (function(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const btn=$("mic");
-  if(/OPR\/|Opera/i.test(navigator.userAgent)){btn.title="Voice isn't available in Opera";btn.onclick=()=>toast("Speak isn't available in Opera. Please use Chrome or Edge instead.");return;}
+  if(/OPR\/|Opera/i.test(navigator.userAgent)){btn.title="Voice isn't available in Opera";
+    btn.onclick=()=>{if($("voicePop"))return;
+      const o=document.createElement("div");o.id="voicePop";o.setAttribute("role","alertdialog");o.setAttribute("aria-modal","true");
+      o.style.cssText="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 0";
+      o.innerHTML='<div style="background:var(--bg,#fff);color:var(--ink,#111);max-width:400px;width:100%;border-radius:18px;padding:26px 24px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)"><div style="font-size:18px;font-weight:700;margin:0 0 6px">Speak isn&#39;t available in Opera</div><div style="font-size:15px;opacity:.8;margin-bottom:18px">Please use Chrome or Edge instead.</div><button type="button" style="border:0;border-radius:10px;padding:10px 26px;font-size:15px;font-weight:600;cursor:pointer;background:var(--brand,#2b59ff);color:#fff">Got it</button></div>';
+      const close=()=>{o.remove();document.removeEventListener("keydown",esc);};
+      const esc=e=>{if(e.key==="Escape")close();};
+      o.onclick=e=>{if(e.target===o||e.target.tagName==="BUTTON")close();};
+      document.addEventListener("keydown",esc);document.body.appendChild(o);o.querySelector("button").focus();};return;}
   if(!SR){btn.title="Voice needs Chrome or Edge";btn.onclick=()=>toast("Voice input needs Chrome or Edge (not Brave, Firefox or an embedded preview)");return;}
   let rec=null,on=false,starting=false,text="";
   const ERR={"not-allowed":"Microphone blocked. Click the lock icon in the address bar, allow the microphone, then try again.",

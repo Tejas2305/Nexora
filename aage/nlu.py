@@ -87,6 +87,9 @@ EXTENDERS = {"navy": {"blue"}, "olive": {"green"}}
 BRAND_HEADS = {"kesar"}
 
 
+UNION_WORDS = {"or", "and", "ya", "yaa", "aur", "phir", "fir", "also", "plus", "&", "/", "along", "with", "as",
+               "well", "either", "both", "dono", "bhi", "a", "an", "some", "any", "koi"}
+UNION_PENDING = {"or", "ya", "yaa", "either"}
 BUDGET_WORDS = {"price", "budget", "spending"}
 NEGATORS = {"not", "without", "except", "excluding", "exclude", "avoid", "never", "dont", "don't"}
 NEG_FILLERS = {"want", "wanted", "like", "need", "any", "a", "an", "the", "in", "with", "be", "it", "to", "prefer",
@@ -200,6 +203,8 @@ def numeric_value(tok):
 class State:
     def __init__(self):
         self.category = None
+        self.category_options = []
+        self.cat_end = None
         self.colour = None
         self.brand = None
         self.size = None
@@ -232,7 +237,7 @@ class State:
         return f
 
     def key(self):
-        return tuple(sorted(self.filters().items()))
+        return tuple(sorted(self.filters().items())) + (("category_any", tuple(sorted(self.category_options))),)
 
 
 
@@ -274,6 +279,9 @@ def parse(words, lex):
             return False
         if low[j] == "but":
             return j > 0 and low[j - 1] in BUT_LEADS and raw[j].rstrip()[-1:] not in ".,;"
+        if (low[j] == "than" and j > 0 and low[j - 1] == "rather") or \
+                low[j] == "instead":
+            return raw[j].rstrip()[-1:] not in ".,;"
         if low[j] not in NEGATORS:
             return False
         return raw[j].rstrip()[-1:] not in ".,;"
@@ -283,6 +291,28 @@ def parse(words, lex):
             st.excluded.setdefault(slot, set()).add(value)
         else:
             setv(slot, value, idx)
+
+    def put_category(value, start, end):
+        if value is None:
+            return
+        if negated(start):
+            st.excluded.setdefault("category", set()).add(value)
+            return
+        before = st.category_options or ([st.category] if st.category else [])
+        joined = (before and st.cat_end is not None and start > st.cat_end + 1
+                  and all(low[k] in UNION_WORDS for k in range(st.cat_end + 1, start)))
+        if joined and value not in before:
+            st.category_options = list(before) + [value]
+            st.category = None
+            st.last_set = ("category", start)
+        elif joined:
+            pass
+        else:
+            if st.category_options:
+                st.touched["category"] = st.touched.get("category", 0) + 1
+            st.category_options = []
+            setv("category", value, start)
+        st.cat_end = end
 
     between = False
     prev_i = 0
@@ -312,7 +342,7 @@ def parse(words, lex):
         if i + 1 < n and (t, low[i + 1]) in lex.cat_phrases:
             v = lex.cat_phrases[(t, low[i + 1])]
             if v:
-                put("category", v, i)
+                put_category(v, i, i + 1)
                 i += 2
                 continue
             i += 2
@@ -321,11 +351,11 @@ def parse(words, lex):
             i += 1
             continue
         if t in lex.cat_single and not (t == "bag" and i + 1 < n and low[i + 1] in ("pack", "packs")):
-            put("category", lex.cat_single[t], i)
+            put_category(lex.cat_single[t], i, i)
             i += 1
             continue
         if t == "bag":
-            put("category", "backpacks", i)
+            put_category("backpacks", i, i)
             i += 1
             continue
 
@@ -441,7 +471,10 @@ def parse(words, lex):
             m = _fuzzy(t, lex)
             if m:
                 slot, value = m
-                setv(slot, value, i)
+                if slot == "category":
+                    put_category(value, i, i)
+                else:
+                    setv(slot, value, i)
                 i += 1
                 continue
         i += 1
@@ -451,6 +484,11 @@ def parse(words, lex):
     for slot, values in st.excluded.items():
         if getattr(st, slot) in values:
             st.conflict = True
+    if st.category_options:
+        keep = [c for c in st.category_options if c not in st.excluded.get("category", ())]
+        st.category_options = keep if len(keep) > 1 else []
+        if len(keep) == 1:
+            st.category = keep[0]
     for k in range(1, n):
         tok = toks[k]
         if not tok or not tok[0].isupper() or len(tok) < 3 or tok.isupper() or not tok.isalpha():
@@ -467,6 +505,9 @@ def parse(words, lex):
         if not known:
             st.unknown_brand.append(tok)
     last = low[-1] if low else ""
+    if last in UNION_PENDING and (st.category or st.category_options):
+        st.pending = True
+        st.pending_why = "awaiting-value"
     if last in CATEGORY_HEADS and last not in lex.cat_single:
         st.pending = True
         st.pending_why = "category-head"

@@ -61,13 +61,13 @@ def title_of(pid):
     return f"{p['title']} | size {p['size'] or '-'} | Rs {p['price']}" if p else None
 
 
-def matching_ids(filters, excluded):
+def matching_ids(filters, excluded, category_any=None):
     """Every catalogue product that passes the filters and exclusions, cheapest first. For display only."""
-    if not filters and not excluded:
+    if not filters and not excluded and not category_any:
         return None
     catalogue()
     hits = [p for p in CATALOGUE_LIST if cand.matches(p, filters)]
-    hits = cand.apply_exclusions(hits, excluded)
+    hits = cand.within_options(cand.apply_exclusions(hits, excluded), category_any)
     hits.sort(key=lambda p: (p["price"], p["product_id"]))
     return [p["product_id"] for p in hits]
 
@@ -78,6 +78,11 @@ def final_check(agent, final):
     filters = st.filters()
     p = catalogue().get(final)
     broken = [k for k, v in filters.items() if p is not None and not cand.matches(p, {k: v})]
+    if st.category_options and p is not None and not cand.within_options([p], st.category_options):
+        broken.append("category")
+    filters = dict(filters)
+    if st.category_options:
+        filters["category"] = " or ".join(st.category_options)
     return {"final_filters": filters, "final_excluded": {k: sorted(v) for k, v in st.excluded.items()},
             "mismatch": broken}
 
@@ -119,14 +124,19 @@ def step_of(agent, word, out):
     commit = out.get("commit")
     filters = out.get("filters", {})
     excluded = out.get("excluded", {})
-    return {"i": agent.version, "word": word, "filters": filters,
+    any_cat = out.get("category_any")
+    shown = dict(filters)
+    if any_cat:
+        shown["category"] = " or ".join(any_cat)
+    return {"i": agent.version, "word": word, "filters": shown,
             "predicted": out.get("predicted", {}), "excluded": excluded,
             "confidence": out.get("confidence", 0), "commit": commit,
             "commit_title": title_of(commit) if commit else None, "version": agent.version,
             "candidates": out.get("candidates"), "reason": out.get("reason"), "holding": out.get("holding", False),
             "hold_left": out.get("hold_left", 0), "complete": out.get("complete"),
             "searches": agent.tools.searches, "committed": agent.committed,
-            "ids": matching_ids(filters, excluded)}
+            "category_any": out.get("category_any"),
+            "ids": matching_ids(filters, excluded, out.get("category_any"))}
 
 
 def session_start(inject="none"):
