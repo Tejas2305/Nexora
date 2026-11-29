@@ -7,6 +7,7 @@ the script says so if it does not.
 """
 import html
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,7 @@ OUT = ROOT / "docs" / "pdf"
 # (source, output name, base font size in pt, page margin in mm)
 DOCS = [
     ("docs/abstract.md", "Abstract.pdf", 11, 18),
-    ("docs/ARCHITECTURE.md", "Architecture_Note.pdf", 10.6, 14),
+    ("docs/ARCHITECTURE.md", "Architecture_Note.pdf", 9.6, 11),
     ("docs/RESULTS.md", "Results.pdf", 9.5, 14),
     ("docs/video_script.md", "Demo_Video_Script.pdf", 10.5, 16),
 ]
@@ -42,6 +43,8 @@ th {{ background: #e8efe2; }}
 a {{ color: #2d5a3e; }}
 ul, ol {{ margin: .4em 0 .4em 1.2em; padding: 0; }}
 tr, pre, h1, h2, h3 {{ break-inside: avoid; }}
+.fig {{ margin: .5em 0; }}
+.fig svg {{ width: 100%; height: auto; }}
 """
 
 
@@ -67,11 +70,18 @@ def page_count(pdf):
 
 def main():
     browser = find_browser()
-    md = MarkdownIt("commonmark").enable("table")
+    md = MarkdownIt("commonmark", {"html": True}).enable("table")
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         for source, name, size, margin in DOCS:
-            body = md.render((ROOT / source).read_text(encoding="utf-8"))
+            text = (ROOT / source).read_text(encoding="utf-8")
+            # an image link to a local .svg is drawn inline so the PDF needs no extra files
+            text = re.sub(r"!\[[^\]]*\]\(([^)]+\.svg)\)",
+                          lambda m: '<div class="fig">' + " ".join(
+                              line.strip() for line in (ROOT / "docs" / m.group(1)).read_text(encoding="utf-8")
+                              .split("?>")[-1].splitlines() if line.strip() and not line.strip().startswith("<!--"))
+                          + "</div>", text)
+            body = md.render(text)
             page = (f'<!doctype html><html><head><meta charset="utf-8"><title>{html.escape(name)}</title>'
                     f"<style>{CSS.format(size=size, margin=margin)}</style></head><body>{body}</body></html>")
             src = Path(tmp) / (Path(name).stem + ".html")

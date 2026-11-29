@@ -77,6 +77,21 @@ The lenient arm shows 46.1 on dev rather than the 46.2 seen earlier. A parser ch
 
 Checked after the change: across eight request sets (dev, A, B, C, D, ADV, both hand-authored halves) the commits and final answers are identical to the recorded fingerprint except in the test half, where only hw-0181 changed (`python3 holdout/fingerprint.py compare reports/fingerprint.json`). The six-group table above regenerated to the same numbers. A scan of all 1,500 dev and hold-out requests found 57 that contain "cap", all read correctly: 2 are price limits (hw-0031, hw-0181) and the rest are hats, including 23 requests with no valid target.
 
+## Stress set and parser fixes (`stress/`)
+
+A generator (`stress/gen_stress.py`) wrote 2,000 requests with exact gold targets: Hinglish, typos, voice style, negations, stacked corrections, corrections after the request is complete, and number traps such as "within 3 days". `hard_500` is the 500 the agent handled worst. The generator is ours, so these numbers describe our phrasing, not the organisers'. `hard_500` was picked against the agent, so it is a floor, not a forecast.
+
+| set | accuracy (baseline) | wrong commits | earliness | score (baseline) |
+|---|---|---|---|---|
+| dev (300), before and after | 1.000 (0.527) | 0 | 10.2% | 46.0 (20.0) |
+| pool (2,000), before | 0.877 (0.320) | 119 | 6.8% | 32.4 (12.2) |
+| pool (2,000), after | 0.993 (0.320) | 73 | 8.0% | 40.4 (12.2) |
+| hard_500, after (re-picked) | 0.972 (0.340) | 73 | 7.4% | 28.1 (12.9) |
+
+Fixed: `Rs. 1,200/-` prices, "other than / apart from / besides" negations, negated sizes, "not less than X" as a minimum, "within 3 days" read as a price, one-typo matching, hyphenated and glued tokens (`size-9`, `rs2500`, `Loomsy's`), "2 k" and "2 thousand 5 hundred". A 117-case format battery (`stress/formats.py`) passes in full. Holdout wrong commits did not change (A 11, B 26, C 2, D 1, adversarial 2, hand-authored 0 on the first 800 requests of each, including non-unique targets).
+
+Still open: 67 of the 73 pool wrong commits are corrections that arrive after the request is complete. `free_slots=True` (off) raises dev earliness to 11.5% but makes 2 wrong commits on dev, so it stays off. Per-request logs and the generator are in `stress/`.
+
 ## Robustness by request type (dev)
 
 The brief scores corrections and late constraints separately. Official dev set, `python3 evaluate.py --agent agent.py`:
@@ -197,7 +212,7 @@ python3 app/demo.py --fast
 | Dev score 46.0, baseline 20.0, accuracy 1.000 against 0.527, 0 wrong commits | `python3 evaluate.py --agent agent.py --log results_dev.jsonl` | `SCORE 46.0 (baseline 20.0)`, `accuracy 1.000 (baseline 0.527)`, `wrong commits 0 in 0 requests` |
 | Earliness 10.2%, best possible 16.3%, 1.06 searches, about 0.10 ms/word, p95 under 1 ms (varies by machine: 0.04 ms earlier on another one) | same | `earliness 1.41 words before the end (10.2% of the request, best possible 16.3%)`, `searches/request 1.06`, `latency 0.10 ms/word, p95 0.49 ms` |
 | Dev CI 45.2 to 46.9; table for all six groups; paired strict minus lenient | `python3 holdout/results_table.py` | tables in `reports/results_ci.md`, dev row `46.0 (45.2 to 46.9)` |
-| 162 tests pass | `python3 -m unittest discover -s tests` | `Ran 162 tests ... OK` (Python 3.11, Windows; the earlier 145 also passed on 3.10 and 3.12, not re-run) |
+| 163 tests pass | `python3 -m unittest discover -s tests` | `Ran 163 tests ... OK` (Python 3.11, Windows; the earlier 145 also passed on 3.10 and 3.12, not re-run) |
 | Dev score 46.0 on Python 3.10 and 3.12 | `python3.10 evaluate.py --agent agent.py --no-baseline` (and 3.12) | `SCORE 46.0` for both |
 | Code parses under the Python 3.9 grammar | `ast.parse(source, feature_version=(3, 9))` on every `.py` outside `docs/` | `46 files parsed ... failures: none` |
 | Refactor, LLM removal and word-list move changed no behaviour | `python3 holdout/fingerprint.py compare <baseline>` | `IDENTICAL on all six groups`; digests dev `72bff60ee392a701`, A `d469423de504d7a1`, B `e20d7f255d4830b5`, C `6efe64ed7859b7c8`, D `43e5cf761084074e`, ADV `659fd0248d114c6f` |

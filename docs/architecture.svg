@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 282" width="850" height="282" font-family="Segoe UI, Arial, sans-serif" role="img" aria-label="Architecture: each word is parsed, searched, checked by the commit policy, and the agent commits or waits; finish() resolves the final product.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#234734"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a6d1d"/></marker>
+  </defs>
+  <rect width="850" height="282" fill="#ffffff"/>
+
+  <!-- loop: wait -> next word -->
+  <path d="M765 34V16H85V34" fill="none" stroke="#8a6d1d" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#b)"/>
+  <text x="425" y="11" text-anchor="middle" font-size="10.5" fill="#8a6d1d" font-weight="600">wait: the next word arrives and the loop repeats</text>
+
+  <!-- boxes -->
+  <g stroke="#234734" stroke-width="1.4" fill="#eef2ea">
+    <rect x="10"  y="34" width="150" height="128" rx="7"/>
+    <rect x="180" y="34" width="150" height="128" rx="7"/>
+    <rect x="350" y="34" width="150" height="128" rx="7"/>
+    <rect x="520" y="34" width="150" height="128" rx="7" fill="#e3ecdc"/>
+    <rect x="690" y="34" width="150" height="128" rx="7"/>
+  </g>
+  <!-- arrows -->
+  <g stroke="#234734" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M160 98H178"/><path d="M330 98H348"/><path d="M500 98H518"/><path d="M670 98H688"/>
+  </g>
+
+  <g font-size="10.5" fill="#1d2a24">
+    <text x="20" y="52" font-size="12" font-weight="700" fill="#234734">1  Word in</text>
+    <text x="20" y="70">one word at a time</text>
+    <text x="20" y="88">split joined tokens first:</text>
+    <text x="20" y="104" font-family="Consolas, monospace" font-size="10">size-9  rs2500  UK9</text>
+    <text x="20" y="119" font-family="Consolas, monospace" font-size="10">Loomsy's  2 k</text>
+
+    <text x="190" y="52" font-size="12" font-weight="700" fill="#234734">2  Parse</text>
+    <text x="190" y="66" font-size="9.5" fill="#55655c">nlu.py, word_parser.py</text>
+    <text x="190" y="84">re-read all words so far:</text>
+    <text x="190" y="98">category, colour, brand,</text>
+    <text x="190" y="112">size, max/min price,</text>
+    <text x="190" y="126">exclusions, A-or-B options</text>
+    <text x="190" y="146">tag the word: cue, event,</text>
+    <text x="190" y="158">starter, clean, unknown</text>
+
+    <text x="360" y="52" font-size="12" font-weight="700" fill="#234734">3  Candidates</text>
+    <text x="360" y="66" font-size="9.5" fill="#55655c">candidates.py</text>
+    <text x="360" y="86">2+ filters known: one</text>
+    <text x="360" y="100">search (up to 100),</text>
+    <text x="360" y="114">then narrow in memory</text>
+    <text x="360" y="134">failed or truncated</text>
+    <text x="360" y="148">results are never trusted</text>
+
+    <text x="530" y="52" font-size="12" font-weight="700" fill="#234734">4  Commit policy</text>
+    <text x="530" y="66" font-size="9.5" fill="#55655c">policy.py, gate.py</text>
+    <text x="530" y="84">commit only if all hold:</text>
+    <text x="530" y="99">- exactly 1 product left</text>
+    <text x="530" y="112">- number not mid-word</text>
+    <text x="530" y="125">- no correction cue active</text>
+    <text x="530" y="138">- 1 clean word seen, or</text>
+    <text x="530" y="151">  price/category just set</text>
+
+    <text x="700" y="52" font-size="12" font-weight="700" fill="#234734">5  Output</text>
+    <text x="700" y="66" font-size="9.5" fill="#55655c">agent.py: observe()</text>
+    <text x="700" y="88" font-family="Consolas, monospace" font-size="10">commit(product_id)</text>
+    <text x="700" y="102">or</text>
+    <text x="700" y="116" font-family="Consolas, monospace" font-size="10">wait(reason)</text>
+    <text x="700" y="136" font-size="9.5" fill="#55655c">pending, hold, lag,</text>
+    <text x="700" y="149" font-size="9.5" fill="#55655c">not_unique, ...</text>
+  </g>
+
+  <!-- request ends -->
+  <path d="M765 162V204" stroke="#234734" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="773" y="187" font-size="10" fill="#234734" font-weight="600">request ends</text>
+  <rect x="190" y="206" width="650" height="64" rx="7" fill="#f6f1dd" stroke="#8a6d1d" stroke-width="1.4"/>
+  <g font-size="10.5" fill="#1d2a24">
+    <text x="202" y="224" font-size="12" font-weight="700" fill="#6b5410">finish()   final answer</text>
+    <text x="202" y="240">re-parse the whole request, search it, and return the best match (ranked by the request text).</text>
+    <text x="202" y="255">If nothing matches, relax: max_price, size, brand, colour, category (7 searches at most), else keep the commit.</text>
+  </g>
+  <g font-size="10" fill="#1d2a24">
+    <text x="10" y="206" font-weight="700" fill="#234734">Scorer</text>
+    <text x="10" y="221">+0.04 per word early</text>
+    <text x="10" y="235">-1.0 per wrong commit</text>
+    <text x="10" y="249">break-even 0.9612</text>
+  </g>
+</svg>

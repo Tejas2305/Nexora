@@ -25,7 +25,7 @@ A shopping agent that reads a request one word at a time, searches early, and co
 
 ```bash
 python3 evaluate.py --agent agent.py --log results_dev.jsonl   # official scorer
-python3 -m unittest discover -s tests                          # 162 tests
+python3 -m unittest discover -s tests                          # 163 tests
 python3 -m app.server                                          # web app on http://localhost:8000
 python3 -m app.server 8001                                     # same, on another port
 python3 app/demo.py                                            # four scenarios, word by word, in the terminal
@@ -55,7 +55,7 @@ After changing the UI run `cd web && npm install && npm run build`, or `npm run 
 | Criterion (points) | Where the evidence is |
 |---|---|
 | Benchmark performance (25) | Dev 46.0 against 20.0; `results_dev.jsonl`; the Benchmark tab; [docs/RESULTS.md](docs/RESULTS.md) |
-| Technical depth (20) | This repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); 162 tests; behaviour fingerprints over eight sets |
+| Technical depth (20) | This repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); 163 tests; behaviour fingerprints over eight sets |
 | Robustness (15) | Dev by type: corrections 55, late constraints 50, code-mixed 25, all accuracy 1.000 with 0 wrong commits; adversarial and unseen-cue sets in RESULTS.md |
 | Innovation (15) | Break-even commit threshold from the scorer's constants; strict clean-word gate; the kept negative result on learned gates |
 | Feasibility, cost and scale (15) | [docs/abstract.md](docs/abstract.md); 0.10 ms per word, 1.06 searches per request; the search budget ablation in RESULTS.md |
@@ -128,4 +128,4 @@ The web app and `app/demo.py` can make searches raise, time out, or return trunc
 - Two wrong commits remain on the adversarial set.
 - No call to the live Rezolve API was ever made.
 - The web app was driven in headless Chrome, but the microphone itself was not tested.
-- Python 3.9 is only grammar-checked (the tests ran earlier on 3.10, 3.12 and 3.15; the 162 tests were re-run on 3.11 only). `scripts/calibrate.py --check` does not reproduce `aage/calibration.json` exactly on Windows with Python 3.11 (the cause is not yet traced); the default agent does not use that file. See [docs/RESULTS.md](docs/RESULTS.md).
+- Python 3.9 is only grammar-checked (the tests ran earlier on 3.10, 3.12 and 3.15; the 163 tests were re-run on 3.11 only). `scripts/calibrate.py --check` does not reproduce `aage/calibration.json` exactly on Windows with Python 3.11 (the cause is not yet traced); the default agent does not use that file. See [docs/RESULTS.md](docs/RESULTS.md).
