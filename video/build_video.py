@@ -14,13 +14,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from aage.agent import Agent  # noqa: E402
-from evaluate import Tools  # noqa: E402
-from search import search  # noqa: E402
 
 W, H, FPS = 1920, 1080, 30
 WORK = Path(__file__).resolve().parent / "build"
-VOICE = "en-IN-NeerjaNeural"
+import os
+import re
+VOICE = os.environ.get("AAGE_VOICE", "en-US-AvaMultilingualNeural")
 SLOT_COL = {"category": "#7aa2ff", "colour": "#ff8bd1", "brand": "#c58bff", "size": "#ffd166", "max_price": "#5de0c8"}
 SLOT_LABEL = {"category": "CATEGORY", "colour": "COLOUR", "brand": "BRAND", "size": "SIZE", "max_price": "BUDGET"}
 
@@ -50,102 +49,6 @@ def page(body, extra=""):
 
 def brand():
     return '<div class="brand"><b>AAGE</b> &nbsp;ANTICIPATORY COMMERCE AGENT</div><div class="tag">AgentX · Challenge 1</div>'
-
-
-# ------------------------------------------------------------------ real traces
-def trace(req):
-    ag = Agent(Tools())
-    ag.start(req["id"])
-    steps, ct = [], None
-    prev = {}
-    for t, w in enumerate(req["words"], 1):
-        o = ag.observe(w)
-        f = o.get("filters", {})
-        changed = [k for k in f if f.get(k) != prev.get(k)]
-        prev = dict(f)
-        hits = search("", {k: v for k, v in f.items() if k in ("category", "colour", "brand", "size", "max_price")}, 2000) if f else None
-        if o.get("commit") and ct is None:
-            ct = t
-        steps.append({"t": t, "filters": f, "changed": changed, "reason": o.get("reason"), "hold": o.get("hold_left", 0),
-                      "count": (len(hits) if hits is not None else 1000), "hits": (hits or [])[:5],
-                      "commit": o.get("commit") if ct == t else None})
-    final = ag.finish()
-    return {"req": req, "steps": steps, "commit_at": ct, "final": final}
-
-
-def product(pid):
-    return next(p for p in __import__("search").load_catalogue() if p["product_id"] == pid)
-
-
-def demo_frame(tr, k, title, final=False):
-    """Frame after k words (k=0: empty prompt). final=True shows the finished request and verdict."""
-    words, n = tr["req"]["words"], len(tr["req"]["words"])
-    st = tr["steps"][k - 1] if k else None
-    spans = []
-    for i, w in enumerate(words[:k]):
-        step = tr["steps"][i]
-        col = next((SLOT_COL[c] for c in step["changed"] if c in SLOT_COL), None)
-        style = f"color:{col};border-bottom:5px solid {col}" if col else "color:#d7e6dc"
-        cur = " transform:translateY(-4px);" if i == k - 1 else ""
-        spans.append(f'<span style="{style};{cur}margin:0 11px;display:inline-block">{html.escape(w)}</span>')
-    if spans and not final:
-        spans[-1] = spans[-1][:-7] + '<span style="color:#46e08a">▍</span></span>'
-    caret = ""
-    chips = ""
-    f = st["filters"] if st else {}
-    for key in ("category", "colour", "brand", "size", "max_price"):
-        on = key in f
-        col = SLOT_COL[key]
-        val = (("₹" + str(f[key])) if key == "max_price" else str(f[key]).upper()) if on else "—"
-        chips += (f'<div class="card" style="width:330px;padding:18px 24px;border-color:{col if on else "#1f3a2b"};opacity:{1 if on else .45}">'
-                  f'<div style="font-size:20px;color:{col};letter-spacing:.12em">{SLOT_LABEL[key]}</div>'
-                  f'<div style="font-size:38px;font-weight:700;margin-top:4px">{html.escape(val)}</div></div>')
-    committed = st and tr["commit_at"] and k >= tr["commit_at"]
-    if st is None:
-        status, scol = "LISTENING", "#7c9a88"
-    elif committed:
-        status, scol = f"COMMITTED  ✓  word {tr['commit_at']} of {n}", "#46e08a"
-    elif st["reason"] in ("hold", "pending", "ambiguous") or st["hold"]:
-        status, scol = "HOLDING — the shopper may be correcting", "#ffb020"
-    elif st["count"] > 1:
-        status, scol = f"NARROWING — {st['count']:,} products still fit", "#8fd9ae"
-    else:
-        status, scol = "ONE FIT — checking it is safe to commit", "#8fd9ae"
-    cards = ""
-    show = []
-    if committed:
-        show = [product(tr["final"])]
-    elif st and st["hits"]:
-        show = st["hits"][:4]
-    for p in show:
-        win = committed
-        cards += (f'<div class="card" style="width:430px;{"border-color:#46e08a;box-shadow:0 0 60px #46e08a55" if win else ""}">'
-                  f'<div style="font-size:27px;font-weight:600;line-height:1.25">{html.escape(p["title"].split(",")[0])}</div>'
-                  f'<div style="font-size:23px;color:#a9c4b4;margin-top:8px">{html.escape(p["colour"].title())} · size {html.escape(p["size"] or "—")} · ₹{p["price"]}</div></div>')
-    count = st["count"] if st else 1000
-    verdict = ""
-    if final:
-        early = n - tr["commit_at"]
-        verdict = (f'<div style="position:absolute;right:70px;bottom:56px;font-size:34px;color:#46e08a;font-weight:700">'
-                   f'✓ matches ground truth · {early} word{"s" if early != 1 else ""} before the end</div>')
-    body = f"""{brand()}
-<div style="position:absolute;left:0;right:0;top:150px;text-align:center;font-size:30px;color:#7c9a88;letter-spacing:.14em">{html.escape(title)}</div>
-<div style="position:absolute;left:110px;right:110px;top:215px;min-height:230px;text-align:center;font-size:62px;font-weight:600;line-height:1.55">{''.join(spans)}{caret}</div>
-<div style="position:absolute;left:0;right:0;top:500px;display:flex;justify-content:center;gap:18px">{chips}</div>
-<div style="position:absolute;left:0;right:0;top:668px;text-align:center;font-size:44px;font-weight:700;color:{scol};letter-spacing:.04em">{html.escape(status)}</div>
-<div style="position:absolute;left:90px;right:90px;top:760px;display:flex;justify-content:center;gap:22px;flex-wrap:nowrap;overflow:hidden">{cards}</div>
-<div style="position:absolute;left:70px;bottom:56px;font-size:26px;color:#6f8d7b">catalogue · {count:,} product{"s" if count != 1 else ""} match</div>{verdict}"""
-    return page(body)
-
-
-def frames_for(tr, title, words_dur, lead, tail):
-    """(html, duration) list for a demo scene."""
-    n = len(tr["req"]["words"])
-    out = [(demo_frame(tr, 0, title), lead)]
-    for k in range(1, n + 1):
-        out.append((demo_frame(tr, k, title), words_dur))
-    out.append((demo_frame(tr, n, title, final=True), tail))
-    return out
 
 
 # ------------------------------------------------------------------ static scenes
@@ -192,7 +95,7 @@ def s_score():
     tile = lambda big, lab, cls="g": f'<div class="card" style="width:430px"><div class="big {cls}" style="font-size:96px;white-space:nowrap">{big}</div><div class="lab">{lab}</div></div>'
     return page(f"""{brand()}<div class="center"><h2>Official dev set · 300 requests</h2>
 <div style="display:flex;gap:30px;margin-top:56px">{tile("46.0","score · baseline 20.0")}{tile("100%","accuracy · baseline 52.7%")}{tile("0","wrong commits")}</div>
-<div style="display:flex;gap:30px;margin-top:30px">{tile("0.09 ms","per word, p95 0.45 ms","")}{tile("$0","per request · no paid model","")}{tile("163","tests passing","")}</div></div>""")
+<div style="display:flex;gap:30px;margin-top:30px">{tile("~0.1 ms","per word on average","")}{tile("$0","per request · no paid model","")}{tile("163","tests passing","")}</div></div>""")
 
 
 def s_close():
@@ -221,9 +124,68 @@ def shot(job):
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
 
 
-async def speak(text, out):
+SITE_BG = ('<div style="position:absolute;left:96px;top:26px;width:1728px;height:971px;border:2px solid #2f6b4a;border-radius:10px;'
+           'box-shadow:0 0 90px #46e08a30"></div>'
+           '<div style="position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:26px;letter-spacing:.14em;color:#8fd9ae">{cap}</div>')
+PAUSE = {".": 0.34, "?": 0.5, "!": 0.4, ",": 0.2}
+POST = ("highpass=f=70,equalizer=f=180:t=q:w=1:g=2,equalizer=f=3500:t=q:w=1.2:g=1.5,"
+        "acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=3,aecho=0.85:0.9:55:0.14,"
+        "loudnorm=I=-16:TP=-1.5:LRA=9")
+
+
+def run_quiet(cmd):
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+async def speak_sentence(text, out, i, gate):
     import edge_tts
-    await edge_tts.Communicate(text, VOICE, rate="+4%").save(str(out))
+    rate = ["+1%", "-2%", "+3%", "+0%"][i % 4]          # small, deliberate variation so it does not drone
+    if Path(out).exists() and Path(out).stat().st_size > 1000 and not os.environ.get("AAGE_FRESH"):
+        return
+    async with gate:
+        for voice in (VOICE, "en-US-AndrewNeural", "en-US-BrianNeural"):
+            for attempt in range(3):
+                try:
+                    await edge_tts.Communicate(text, voice, rate=rate).save(str(out))
+                    return
+                except Exception:
+                    await asyncio.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"voice service failed for: {text[:40]}")
+
+
+def voice_for(name, text):
+    """Narration for a scene: the user's own recording if video/voice/<name>.* exists, else TTS sentence by sentence."""
+    voice_dir = Path(__file__).resolve().parent / "voice"
+    own = next((f for ext in ("mp3", "wav", "m4a") for f in [voice_dir / f"{name}.{ext}"] if f.exists()), None)
+    out = WORK / f"{name}_voice.wav"
+    if own:
+        run_quiet(["ffmpeg", "-y", "-i", str(own), "-af", POST, "-ar", "48000", "-ac", "1", str(out)])
+        return out
+    sents = [s for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s]
+    merged = []
+    for s_ in sents:                        # the voice service returns nothing for one-word clips
+        if merged and len(s_.split()) < 3:
+            merged[-1] += " " + s_
+        else:
+            merged.append(s_)
+    sents = merged
+
+    async def run():
+        gate = asyncio.Semaphore(2)
+        await asyncio.gather(*[speak_sentence(s, WORK / f"{name}_{i}.mp3", i, gate) for i, s in enumerate(sents)])
+    asyncio.run(run())
+    cmd, labels, k = ["ffmpeg", "-y"], [], 0
+    for i, s in enumerate(sents):
+        cmd += ["-i", str(WORK / f"{name}_{i}.mp3")]
+        labels.append(f"[{k}:a]")
+        k += 1
+        if i < len(sents) - 1:
+            cmd += ["-f", "lavfi", "-t", str(PAUSE.get(s[-1], 0.3)), "-i", "anullsrc=r=24000:cl=mono"]
+            labels.append(f"[{k}:a]")
+            k += 1
+    cmd += ["-filter_complex", f"{''.join(labels)}concat=n={len(labels)}:v=0:a=1,{POST}", "-ar", "48000", "-ac", "1", str(out)]
+    run_quiet(cmd)
+    return out
 
 
 def dur(path):
@@ -231,93 +193,81 @@ def dur(path):
     return float(r.stdout.strip())
 
 
+SCENES = [  # (name, kind, narration, static builder | (clip, caption))
+    ("hook", "static", "A good shop assistant starts walking to the shelf before you've finished your sentence. Software never has. Until now.", s_hook),
+    ("title", "static", "This is Aagay. It's Hindi for ahead. Aagay reads a shopping request one word at a time, finds the right product early, and never commits to the wrong one.", s_title),
+    ("shop", "site", "Here's the real app. I start typing, and the agent works on every single word as it arrives. Category, colour, size, budget. "
+                     "The catalogue narrows live, and the moment exactly one product fits, and it's safe, it picks.", ("shop", "LIVE · THE REAL APP · typing a request")),
+    ("early", "site", "Here's what that looks like in the Test Lab. The agent picks the product at word eleven of fifteen. "
+                      "Four words before the shopper finished, and it's the right one.", ("lab_clean", "LIVE · TEST LAB · a clean early commit")),
+    ("math", "static", "So why so careful? Because the scoring is lopsided. One word earlier earns about four hundredths of a point. One wrong commit costs a full point. "
+                       "So Aagay only commits when it's more than ninety six percent sure.", s_math),
+    ("corr", "site", "People change their minds mid sentence. Here, the shopper corrects themselves. A naive agent would already have committed. "
+                     "Aagay spots the cue, holds, waits, and picks the right product once the correction lands.", ("lab_corr", "LIVE · TEST LAB · a correction, held")),
+    ("hin", "site", "It handles Hinglish too. Mixed Hindi and English, spelled out prices, even typos.", ("lab_hin", "LIVE · TEST LAB · Hinglish request")),
+    ("fail", "site", "And when a search fails or times out, it never turns into a wrong answer.", ("lab_fail", "LIVE · TEST LAB · failure injected")),
+    ("robust", "static", "We didn't just trust the dev set. We threw two thousand adversarial requests at it, found the weak spots, rupee formats, negations and typos, and fixed them. "
+                         "Accuracy on that set went from eighty eight to ninety nine percent.", s_robust),
+    ("bench", "site", "And this is the real benchmark, running on the official dev set. Score, forty six, against a baseline of twenty. Accuracy, a hundred percent. Zero wrong commits.",
+     ("bench", "LIVE · BENCHMARK · official dev set, 300 requests")),
+    ("score", "static", "About a tenth of a millisecond per word. Zero cost per request, because there's no paid model in the loop.", s_score),
+    ("close", "static", "We're upfront about the limits. Dev is three hundred requests, and a correction that arrives after the request is finished can't be foreseen by any early commit agent. "
+                        "That's why Aagay holds instead of gambling. Aagay. The right product, early. Never the wrong one.", s_close),
+]
+
+
+def scene_video(name, kind, obj, total, png, voice, clips_dir):
+    out = WORK / f"{name}.mp4"
+    if kind == "static":
+        vf = (f"[0:v]zoompan=z='min(1+0.0004*on,1.07)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={int(total * FPS)}:s={W}x{H}:fps={FPS},"
+              f"fade=t=in:d=0.5,fade=t=out:st={total - 0.5:.2f}:d=0.5,format=yuv420p[v]")
+        cmd, n_in = ["ffmpeg", "-y", "-loop", "1", "-i", str(png)], 1
+    else:
+        clip = clips_dir / f"{obj[0]}.webm"
+        c = dur(clip)
+        speed = min(max(c / total, 1.0), 1.6) if c > total else 1.0
+        vf = (f"[1:v]fps={FPS},setpts=PTS/{speed:.4f},scale=1724:969,tpad=stop_mode=clone:stop_duration=40,trim=duration={total:.3f},setpts=PTS-STARTPTS[c];"
+              f"[0:v][c]overlay=98:28,fade=t=in:d=0.4,fade=t=out:st={total - 0.4:.2f}:d=0.4,format=yuv420p[v]")
+        cmd, n_in = ["ffmpeg", "-y", "-loop", "1", "-i", str(png), "-i", str(clip)], 2
+    cmd += ["-i", str(voice), "-filter_complex", f"{vf};[{n_in}:a]adelay=500|500,apad,aresample=48000[a]", "-map", "[v]", "-map", "[a]",
+            "-t", f"{total:.3f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-c:a", "aac", "-b:a", "192k", str(out)]
+    run_quiet(cmd)
+    return out
+
+
 def main():
     WORK.mkdir(exist_ok=True)
-    dev = {json.loads(l)["id"]: json.loads(l) for l in open(ROOT / "dev.jsonl", encoding="utf-8")}
-    plain, corr, hin = trace(dev["dev-0291"]), trace(dev["dev-0273"]), trace(dev["dev-0259"])
-    early = len(plain["req"]["words"]) - plain["commit_at"]
-    nw = len(plain["req"]["words"])
-    scenes = [  # (name, narration, builder)
-        ("hook", "A good shop assistant starts walking to the shelf before you finish your sentence. Software never has. Until now.", "static", s_hook),
-        ("title", "Meet A A G E. An anticipatory commerce agent. It reads a shopping request one word at a time, finds the right product early, and never commits to the wrong one.", "static", s_title),
-        ("demo", f"Watch. Words arrive one by one. Each word sharpens the filters, category, colour, brand, size and budget, and the catalogue narrows live. "
-                 f"Only when exactly one product fits, and nothing suggests the shopper will change their mind, does the agent commit. "
-                 f"Here, that happens {early} words before the shopper finished.", "demo", plain),
-        ("math", "Why so careful? Because the scoring is lopsided. One word earlier is worth about four hundredths of a point. One wrong commit costs a full point. "
-                 "So we derived the break even straight from the scorer's constants. Commit only when more than ninety six percent sure.", "static", s_math),
-        ("corr", "Real shoppers change their minds. Small, sorry, I meant X L. A naive agent would already have committed. Ours spots the correction cue, holds, waits, "
-                 "and then commits the right product.", "demo", corr),
-        ("lang", "It understands how people really talk. Hindi English mixing, spelled out prices, typos, negations, and speech through the browser microphone.", "static", s_lang),
-        ("hin", "Same careful behaviour on a Hinglish request.", "demo", hin),
-        ("robust", "We did not just trust the dev set. We built two thousand adversarial requests, found the parser's weak spots, rupee formats, negations and typos, and fixed them. "
-                   "Accuracy on that set rose from eighty eight to ninety nine percent.", "static", s_robust),
-        ("score", "On the official dev set, the score is forty six, against a baseline of twenty. Accuracy, one hundred percent. Zero wrong commits. "
-                  "Under a tenth of a millisecond per word, at zero cost per request, because no paid model is needed.", "static", s_score),
-        ("close", "We are honest about the limits. Dev is three hundred requests, and a correction that arrives after the request is complete cannot be foreseen by any early commit agent. "
-                  "That is why we built it to hold, not to gamble. A A G E. The right product early. Never the wrong one.", "static", s_close),
-    ]
-    # voice
-    async def all_voice():
-        await asyncio.gather(*[speak(t, WORK / f"{n}.mp3") for n, t, _, _ in scenes])
-    asyncio.run(all_voice())
-    # frames
-    jobs, plan = [], []
-    for name, _, kind, obj in scenes:
-        vd = dur(WORK / f"{name}.mp3")
-        total = vd + 0.8
-        if kind == "static":
-            f = WORK / f"{name}.html"
-            f.write_text(obj(), encoding="utf-8")
-            jobs.append((f, WORK / f"{name}.png"))
-            plan.append((name, total, [(WORK / f"{name}.png", total)], True))
-        else:
-            n = len(obj["req"]["words"])
-            lead, tail = 1.2, 2.6
-            wd = max(0.35, (total - lead - tail) / n)
-            seq = frames_for(obj, {"demo": "LIVE · one request, one word at a time", "corr": "A SHOPPER CHANGES THEIR MIND", "hin": "HINGLISH"}[name], wd, lead, tail)
-            items = []
-            for i, (h, d) in enumerate(seq):
-                f = WORK / f"{name}_{i:02d}.html"
-                f.write_text(h, encoding="utf-8")
-                jobs.append((f, WORK / f"{name}_{i:02d}.png"))
-                items.append((WORK / f"{name}_{i:02d}.png", d))
-            plan.append((name, sum(d for _, d in items), items, False))
+    clips_dir = Path(__file__).resolve().parent / "clips"
+    voices = {name: voice_for(name, text) for name, _, text, _ in SCENES}
+    jobs = []
+    for name, kind, _, obj in SCENES:
+        f = WORK / f"{name}.html"
+        f.write_text(obj() if kind == "static" else page(SITE_BG.format(cap=html.escape(obj[1]))), encoding="utf-8")
+        jobs.append((f, WORK / f"{name}.png"))
     with ThreadPoolExecutor(4) as ex:
         list(ex.map(shot, jobs))
-    # scene videos
-    clips = []
-    for name, total, items, kenburns in plan:
-        out = WORK / f"{name}.mp4"
-        voice = WORK / f"{name}.mp3"
-        if kenburns:
-            png = items[0][0]
-            vf = f"zoompan=z='min(1+0.0004*on,1.07)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={int(total * FPS)}:s={W}x{H}:fps={FPS},fade=t=in:d=0.5,fade=t=out:st={total - 0.5:.2f}:d=0.5"
-            cmd = ["ffmpeg", "-y", "-loop", "1", "-i", str(png)]
-        else:
-            lst = WORK / f"{name}.txt"
-            lst.write_text("".join(f"file '{p.as_posix()}'\nduration {d:.3f}\n" for p, d in items) + f"file '{items[-1][0].as_posix()}'\n", encoding="utf-8")
-            vf = f"fps={FPS},scale={W}:{H},fade=t=in:d=0.4,fade=t=out:st={total - 0.4:.2f}:d=0.4"
-            cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst)]
-        cmd += ["-i", str(voice), "-filter_complex", f"[0:v]{vf},format=yuv420p[v];[1:a]adelay=500|500,apad,aresample=48000[a]",
-                "-map", "[v]", "-map", "[a]", "-t", f"{total:.3f}", "-r", str(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-                "-c:a", "aac", "-b:a", "192k", str(out)]
-        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        clips.append(out)
+    out_clips = []
+    for name, kind, _, obj in SCENES:
+        total = dur(voices[name]) + 1.2
+        out_clips.append(scene_video(name, kind, obj, total, WORK / f"{name}.png", voices[name], clips_dir))
+        print(f"{name}: {total:.1f}s")
     lst = WORK / "all.txt"
-    lst.write_text("".join(f"file '{c.as_posix()}'\n" for c in clips), encoding="utf-8")
+    lst.write_text("".join(f"file '{c.as_posix()}'\n" for c in out_clips), encoding="utf-8")
     joined = WORK / "joined.mp4"
-    subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(joined)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    run_quiet(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(joined)])
     total = dur(joined)
-    # music bed: a soft synthesised chord pad, ducked far below the voice
-    pad = ("sine=f=110:d={t},sine=f=164.81:d={t},sine=f=220:d={t},sine=f=277.18:d={t}").format(t=int(total) + 2)
     final = ROOT / "video" / "AAGE_Demo.mp4"
-    fc = ("[1:a][2:a][3:a][4:a]amix=inputs=4:normalize=0,lowpass=f=900,tremolo=f=0.15:d=0.5,volume=0.035,"
+    fc = ("[1:a][2:a][3:a][4:a]amix=inputs=4:normalize=0,lowpass=f=900,tremolo=f=0.15:d=0.5,volume=0.03,"
           f"afade=t=in:d=2,afade=t=out:st={total - 3:.1f}:d=3[m];[0:a][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]")
     cmd = ["ffmpeg", "-y", "-i", str(joined)]
-    for spec in pad.split(","):
-        cmd += ["-f", "lavfi", "-i", spec]
+    for f in (110, 164.81, 220, 277.18):
+        cmd += ["-f", "lavfi", "-i", f"sine=f={f}:d={int(total) + 2}"]
     cmd += ["-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    run_quiet(cmd)
+    (ROOT / "docs" / "video_voiceover.txt").write_text(
+        "Voice-over script, one block per scene. Record each as video/voice/<scene>.mp3 (or .wav/.m4a) and rerun build_video.py;\n"
+        "your recording replaces the synthetic voice and the picture is retimed to fit.\n\n"
+        + "\n\n".join(f"[{n}]\n{t}" for n, _, t, _ in SCENES) + "\n", encoding="utf-8")
     print(f"{final}  {dur(final):.1f}s  {final.stat().st_size / 1e6:.1f} MB")
 
 

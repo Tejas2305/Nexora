@@ -10,3 +10,6 @@ scratch/
 .idea/
 .vscode/
 video/build/
+video/clips/
+video/voice_samples/
+video/*.mp4
