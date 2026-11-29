@@ -26,7 +26,7 @@ NUMBER_WORDS = set(ONES) | set(TENS) | HUNDRED | THOUSAND | SAADHE | {"lakh"}
 JOINERS = {"and"}
 
 SIZE_WORDS = {
-    "xs": "XS", "s": "S", "m": "M", "l": "L", "xl": "XL", "xxl": "XXL", "2xl": "XXL", "3xl": "XXXL",
+    "xs": "XS", "s": "S", "m": "M", "l": "L", "xl": "XL", "xxl": "XXL", "2xl": "XXL", "3xl": "XXXL", "xxxl": "XXXL",
     "small": "S", "medium": "M", "large": "L",
 }
 SIZE_CUES = {"size", "uk", "waist", "number", "sz"}
@@ -51,6 +51,7 @@ CATEGORY_SINGLE = {
     "kurta": "kurtas", "kurtas": "kurtas", "kurti": "kurtas",
     "dress": "dresses", "dresses": "dresses", "gown": "dresses",
     "jacket": "jackets", "jackets": "jackets", "blazer": "jackets",
+    "bagpack": "backpacks", "bagpacks": "backpacks", "smartwatch": "watches", "smartwatches": "watches",
     "daypack": "backpacks", "daypacks": "backpacks", "slider": "sandals", "sliders": "sandals",
     "chappal": "sandals", "backpack": "backpacks", "backpacks": "backpacks", "rucksack": "backpacks", "rucksacks": "backpacks",
     "bag": "backpacks", "bags": "backpacks", "knapsack": "backpacks",
@@ -72,7 +73,8 @@ CATEGORY_PHRASES = {
     ("track", "pants"): "track pants", ("track", "pant"): "track pants", ("jogging", "pants"): "track pants",
     ("bag", "pack"): "backpacks", ("bag", "packs"): "backpacks",
     ("wrist", "watch"): "watches", ("wrist", "watches"): "watches",
-    ("flip", "flops"): "sandals", ("flip", "flop"): "sandals", ("tee", "shirt"): "t-shirts",
+    ("back", "pack"): "backpacks", ("back", "packs"): "backpacks", ("head", "phones"): "headphones",
+    ("head", "phone"): "headphones", ("flip", "flops"): "sandals", ("flip", "flop"): "sandals", ("tee", "shirt"): "t-shirts",
     ("tee", "shirts"): "t-shirts", ("pair", "of"): None,
 }
 CATEGORY_HEADS = {"flip", "running", "jogging", "casual", "t", "track", "wrist", "sports", "sport", "hooded", "bag"}
@@ -174,6 +176,67 @@ def _fuzzy_base(t, lex):
     return (best[1], best[2]) if best else None
 
 
+_GLUE_CUR_PRE = re.compile(r"^(rs\.?|inr)(\d[\d,]*(?:\.\d+)?k?)(?:/-?)?$", re.I)
+_GLUE_CUR_POST = re.compile(r"^(\d[\d,]*(?:\.\d+)?k?)(rs\.?|inr|rupees|rupaye)$", re.I)
+_GLUE_CUE_NUM = re.compile(r"^(uk|size|sz|waist|number)(\d+)$", re.I)
+_GLUE_NUM_CUE = re.compile(r"^(\d+)(uk)$", re.I)
+_GLUE_PRICE_CUE = re.compile(r"^(upto|max|maximum|budget|under|below|within)[.:]?(\d[\d,]*(?:\.\d+)?k?)$", re.I)
+_SIZE_JOINED = {"x-large": "XL", "xx-large": "XXL", "x-small": "XS", "xx-small": "XS", "xl.": "XL"}
+_TRAIL = ".,;:!?"
+
+
+def _expand_word(word, lex):
+    """Split one spoken/typed word into the pieces the parser understands ("size-9", "rs2500", "Loomsy's")."""
+    w = word.strip()
+    core = w.rstrip(_TRAIL)
+    trail = w[len(core):]
+    core = core.strip("\"'()[]")
+    low = core.lower()
+    if not core or len(core) < 3:
+        return [word]
+    if low in _SIZE_JOINED:
+        return [_SIZE_JOINED[low] + trail]
+    known = (low in lex.brand_single or low in lex.colour_map or low in lex.cat_single or low in CATEGORY_SINGLE
+             or low in SIZE_WORDS or low in COLOUR_SYN)
+    parts = None
+    if low.endswith(("'s", "’s")) and len(low) > 3:
+        parts = [core[:-2]]
+    elif not known:
+        for rx in (_GLUE_CUR_PRE, _GLUE_CUR_POST, _GLUE_CUE_NUM, _GLUE_NUM_CUE, _GLUE_PRICE_CUE):
+            m = rx.match(core)
+            if m:
+                parts = [("rs" if rx is _GLUE_CUR_PRE else m.group(1)), m.group(2)] if rx is not _GLUE_CUR_POST                     else [m.group(1), "rs"]
+                if rx is _GLUE_CUR_PRE:
+                    parts = ["rs", m.group(2)]
+                break
+        else:
+            if re.search(r"[-/_]", core) and not re.fullmatch(r"[\d\W]+", core):
+                sub = [p for p in re.split(r"[-/_]+", core) if p]
+                if len(sub) > 1:
+                    parts = sub
+    if not parts:
+        return [word]
+    parts[-1] += trail
+    return parts
+
+
+def _expand(words, lex):
+    out, src = [], []
+    for idx, w in enumerate(words):
+        for p in _expand_word(w, lex):
+            out.append(p)
+            src.append(idx)
+    # "two and a half thousand" -> "saadhe two thousand"
+    i = 0
+    while i + 3 < len(out):
+        if (_clean(out[i]).lower() in ONES and _clean(out[i + 1]).lower() == "and"
+                and _clean(out[i + 2]).lower() == "a" and _clean(out[i + 3]).lower() == "half"):
+            out[i:i + 4] = ["saadhe", out[i]]
+            src[i:i + 4] = [src[i], src[i]]
+        i += 1
+    return out, src
+
+
 def _clean(word):
     w = word.strip().strip("\"'()[]!?;:").rstrip(".,")
     return w
@@ -243,6 +306,12 @@ def parse_number(tokens):
     if not seen:
         return None
     return int(round(total + cur))
+
+
+def numeric_value_float(tok):
+    t = re.sub(r"/-?$", "", tok.replace("₹", "").replace(",", ""))
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)", t)
+    return float(m.group(1)) if m else None
 
 
 def numeric_value(tok):
@@ -331,7 +400,7 @@ class State:
 
 
 def parse(words, lex):
-    raw = list(words)
+    raw, src = _expand(list(words), lex)
     toks = [_clean(w) for w in raw]
     low = [t.lower() for t in toks]
     st = State()
@@ -503,6 +572,17 @@ def parse(words, lex):
         if is_digit or is_word:
             if is_digit:
                 val, j = numeric_value(t), i + 1
+                base = numeric_value_float(t)
+                if base is not None and base < 1000 and j < n and "k" not in t:
+                    if low[j] == "k":
+                        val, j = int(round(base * 1000)), j + 1
+                    elif low[j] in THOUSAND:
+                        val, j = int(round(base * 1000)), j + 1
+                        while j + 1 < n and numeric_value(low[j]) is not None and low[j + 1] in HUNDRED:
+                            val += numeric_value(low[j]) * 100
+                            j += 2
+                    elif low[j] in HUNDRED and base < 10:
+                        val, j = int(round(base * 100)), j + 1
             else:
                 val, j = span_number(i)
                 if val is None:
@@ -630,6 +710,12 @@ def parse(words, lex):
         st.pending_why = "number-extending"
     if last in ("running", "jogging", "casual") or (last == "t"):
         st.pending = True
+    if st.last_set:
+        st.last_set = (st.last_set[0], src[st.last_set[1]] if st.last_set[1] < len(src) else st.last_set[1])
+    by_orig = {}
+    for k, o in enumerate(src):
+        by_orig.setdefault(o, []).append(k)
+    st.covered = {o for o, ks in by_orig.items() if all(k in st.covered for k in ks)}
     if st.pending:
         why, ls = st.pending_why, (st.last_set[0] if st.last_set else None)
         if last in ("size", "uk", "waist", "number") or why == "size-head":
