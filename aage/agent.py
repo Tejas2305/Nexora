@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from . import candidates as cand
 from . import gate
-from .candidates import CandidateCache
+from .candidates import CandidateCache, apply_exclusions, matches, refines
 from .config import CONFIG_FIELDS, AgentConfig
 from .policy import CommitPolicy
 from .rezolve import RezolveSearch
@@ -104,6 +104,34 @@ class Agent:
         out["hold_left"] = self.commit.hold_left
         return out
 
+    FREE_SLOTS = ("max_price", "min_price", "size", "colour", "brand")
+
+    def _free_hits(self, obs):
+        """The single product left when the slot this word touches is ignored, or None.
+
+        A new value for a slot the product does not depend on cannot change which product is the answer,
+        so the agent need not wait for that phrase to finish. Uses only results already fetched."""
+        st, prev, cache = obs.state, obs.previous, self.cache
+        if not self.cfg.free_slots or obs.kind not in ("event", "starter") or self.commit.hold_left:
+            return None
+        if st.conflict or st.unknown_brand or st.category_options or cache.hits is None or not cache.complete:
+            return None
+        f, fp = st.filters(), prev.filters()
+        changed = {k for k in set(f) | set(fp) if f.get(k) != fp.get(k)}
+        if obs.kind == "event":
+            touched = changed
+        else:
+            touched = {st.pending_slot} if st.pending and st.pending_slot else set()
+            if changed:
+                return None
+        if len(touched) != 1 or not touched <= set(self.FREE_SLOTS):
+            return None
+        base = {k: v for k, v in f.items() if k not in touched}
+        if not base or not refines(cache.filters or {}, base):
+            return None
+        hits = apply_exclusions([p for p in cache.hits if matches(p, base)], st.excluded)
+        return hits if len(hits) == 1 else None
+
     def observe(self, word):
         self.version += 1
         obs = self.parser.step(word)
@@ -117,19 +145,23 @@ class Agent:
             out["category_any"] = list(options)
         if excluded:
             out["excluded"] = {k: sorted(v) for k, v in excluded.items()}
-        self.commit.update(obs.kind, obs.raw_end, obs.index)
+        free = self._free_hits(obs)
+        self.commit.update("clean" if free else obs.kind, obs.raw_end, obs.index)
 
-        if st.pending:
+        if st.pending and not free:
             self.commit.blocked()
             return self._why(out, "pending")
         min_slots = 1 if self.cfg.search_mode == "progressive" else self.cfg.min_slots_to_search
         if len(explicit) < min_slots:
             return self._why(out, "few_slots")
 
-        hits = self.cache.candidates(explicit, excluded)
-        if hits is None:
-            return self._why(out, "no_candidates")
-        hits = cand.within_options(hits, options)
+        if free:
+            hits = free
+        else:
+            hits = self.cache.candidates(explicit, excluded)
+            if hits is None:
+                return self._why(out, "no_candidates")
+            hits = cand.within_options(hits, options)
         out["predicted"] = cand.predicted(explicit, hits)
         out["candidates"] = len(hits)
         out["complete"] = self.cache.complete

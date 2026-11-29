@@ -15,6 +15,7 @@ class AgentConfig:
     ambiguity_gate: bool = True
     strict_clean: bool = True
     cue_lexicon: bool = True
+    free_slots: bool = False
 
 
 CONFIG_FIELDS = {f.name for f in fields(AgentConfig)}
