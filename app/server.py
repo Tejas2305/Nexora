@@ -1,5 +1,7 @@
 import json
+import os
 import random
+import socket
 import sys
 import statistics
 import threading
@@ -475,7 +477,40 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    """One server per port. On Windows the stock server sets SO_REUSEADDR, which lets a second copy bind the
+    same port without any error, so an old copy keeps answering after you stop the new one. Bind exclusively."""
+
+    daemon_threads = True  # worker threads never keep the process alive after Ctrl+C
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def main(port):
+    try:
+        httpd = Server(("127.0.0.1", port), Handler)
+    except OSError:
+        print(f"Port {port} is already in use, so another copy of this server is probably still running.", file=sys.stderr)
+        print(f"  Find it:  netstat -ano | findstr :{port}", file=sys.stderr)
+        print("  Stop it:  taskkill /PID <pid> /F", file=sys.stderr)
+        print(f"  Or use another port:  python -m app.server {port + 1}", file=sys.stderr)
+        return 1
+    print(f"open http://localhost:{port}   (Ctrl+C to stop)")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print()
+        print("stopping...")
+    finally:
+        for job in JOBS.values():
+            job["cancel"] = True  # let a running benchmark end instead of working on after the server is gone
+        httpd.server_close()
+    return 0
+
+
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    print(f"open http://localhost:{port}")
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 8000))

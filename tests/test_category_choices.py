@@ -40,5 +40,43 @@ class CategoryChoiceTests(unittest.TestCase):
         self.assertTrue(state("track pant or").pending)
 
 
+class PriceCapTests(unittest.TestCase):
+    CAPS_AS_PRICE = (
+        "olive jacket XXL urbanyx 1600 cap",
+        "olive jacket 2k cap",
+        "olive jacket 1,600 cap",
+        "olive jacket price cap 1600",
+        "olive jacket cap at 1600",
+        "olive jacket, cap of 1600",
+        "olive jacket with a cap of ₹1,600",
+        "olive jacket cap 1600",
+        "cap at 1600 olive jacket",
+        "capped at 1600 olive jacket",
+        "olive jacket cap of twenty five hundred",
+        "olive jacket max cap 1600",
+        "olive jacket cap on budget 1600",
+    )
+
+    def test_a_price_cap_is_not_a_hat(self):
+        for text in self.CAPS_AS_PRICE:
+            st = state(text)
+            self.assertEqual(st.category, "jackets", text)
+            self.assertNotIn("caps", st.category_options, text)
+
+    def test_a_price_cap_still_sets_the_budget(self):
+        self.assertEqual(state("olive jacket cap at 1600").max_price, 1600)
+        self.assertEqual(state("olive jacket XXL urbanyx 1600 cap").max_price, 1600)
+
+    def test_a_budget_word_alone_is_enough(self):
+        st = state("price cap 1600")
+        self.assertIsNone(st.category)
+        self.assertEqual(st.max_price, 1600)
+
+    def test_real_caps_are_still_caps(self):
+        for text in ("white Pacevo cap", "black cap under 400", "get me 2 caps", "navy cap",
+                     "black cap at 400", "red Pacevo cap 400 rupees", "get me a cap"):
+            self.assertEqual(state(text).category, "caps", text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -200,6 +200,36 @@ def numeric_value(tok):
     return int(round(v))
 
 
+CAP_BUDGET_PREV = BUDGET_WORDS | {"max", "maximum", "upper", "limit", "hard", "cost", "spend"}
+CAP_LINKERS = {"at", "of", "to", "is", "on", "around", "about", "upto"}
+
+
+def _amountish(tok):
+    """An amount of money: 1600, 1,600, 1.6k, a rupee sign, or a spoken number ("hundred", "twenty")."""
+    if not tok:
+        return False
+    v = numeric_value(tok)
+    return (v is not None and v >= 100) or tok in NUMBER_WORDS
+
+
+def _is_budget_cap(low, i, has_other_cat):
+    """Is this "cap" a ceiling on the price ("cap at 1600", "1600 cap", "price cap") and not a hat?
+
+    A hat is the default ("black cap", "white Pacevo cap under 400"). It is a ceiling when it follows a
+    budget word, or when the request is clearly about something else (a jacket, shoes) and the word sits
+    next to an amount."""
+    prev = low[i - 1] if i > 0 else ""
+    nxt = low[i + 1] if i + 1 < len(low) else ""
+    nxt2 = low[i + 2] if i + 2 < len(low) else ""
+    if prev in CAP_BUDGET_PREV:
+        return True
+    if nxt == "on" and nxt2 in BUDGET_WORDS:
+        return True
+    if not has_other_cat:
+        return False
+    return _amountish(prev) or _amountish(nxt) or (nxt in CAP_LINKERS and _amountish(nxt2))
+
+
 class State:
     def __init__(self):
         self.category = None
@@ -314,6 +344,12 @@ def parse(words, lex):
             setv("category", value, start)
         st.cat_end = end
 
+    has_other_cat = any(
+        (low[k] in lex.cat_single and lex.cat_single[low[k]] != "caps")
+        or (k + 1 < n and (low[k], low[k + 1]) in lex.cat_phrases
+            and lex.cat_phrases[(low[k], low[k + 1])] not in (None, "caps"))
+        for k in range(n)
+    )
     between = False
     prev_i = 0
     while i < n:
@@ -347,7 +383,8 @@ def parse(words, lex):
                 continue
             i += 2
             continue
-        if t in ("cap", "caps") and i > 0 and low[i - 1] in BUDGET_WORDS:
+        if t in ("capped", "capping") or (t in ("cap", "caps") and _is_budget_cap(low, i, has_other_cat)):
+            # a ceiling on the price ("capped at 1600", "cap of 1600", "1600 cap"), not a hat
             i += 1
             continue
         if t in lex.cat_single and not (t == "bag" and i + 1 < n and low[i + 1] in ("pack", "packs")):

@@ -1,24 +1,29 @@
 # Three-minute demo video script
 
-Record with `python3 app/server.py` open in the browser and a terminal ready. Total 3:00. Numbers on screen come from docs/RESULTS.md.
+Total 3:00. Numbers on screen come from `docs/RESULTS.md` and the live Benchmark page.
 
-**0:00 to 0:25, the problem.**
-Show the tester UI with an empty request. Say: a shopper's request arrives one word at a time. We must show the right product as early as we safely can. Every wrong product costs a full point, so guessing is punished. Type the first scenario text slowly to show words arriving.
+**Before recording.** Stop any old server (`netstat -ano | findstr :8000`, then `taskkill /PID <pid> /F`), start `python -m app.server`, open http://localhost:8000 in Chrome or Edge (the microphone needs one of them), and allow the microphone once. Open the Test Lab once so the four scenario checks have run. Run the Benchmark once on the dev set so the page is warm.
 
-**0:25 to 1:00, the 4% break-even.**
-Show the scoring lines from `evaluate.py` on screen. Say: one word earlier is worth about 0.04. One wrong commit costs 1.0. So a commit only pays when we are more than about 96% sure. Show `gate.break_even` and the value 0.9612 derived from the scorer's own constants. Say: that is why we use a strict gate, not a clever guess.
+**0:00 to 0:20, the problem (Shop).**
+Type slowly in the big search box: "blue running shoes size nine under six thousand". Point at the word strip lighting up one word at a time (COLOUR, CATEGORY, SIZE, budget) and the product grid shrinking. Say: a request arrives one word at a time. A good assistant is already walking to the shelf halfway through. Our agent searches early and commits only when it is safe.
 
-**1:00 to 1:25, live early commit.**
-Click the "Clean early commit" scenario. Watch the candidate count fall from 3 to 1 and the badge turn to COMMITTED at word 11 of 15, four words before the end. Point at the ground-truth line: matches.
+**0:20 to 0:45, why it is careful (Benchmark, "How each request is scored").**
+Show the scoring lines. Say: one word earlier is worth about 0.04. One wrong commit costs 1.0. So a commit only pays when we are more than 96 percent sure, and we derived that number from the scorer's own constants. That is why the agent is a strict rule gate and not a clever guess.
 
-**1:25 to 1:55, correction held (the hero shot).**
-Click "Correction held". Run it slowly. At "XL." the candidate count is already 1, so a naive agent would commit now. Show the amber badge: HOLDING, correction detected. The shopper says "sorry, I meant M". The agent waits and commits the right dress at word 15. Say: here the full stop after XL and the word sorry both trigger the hold. For correction phrases the agent has never seen, the strict gate holds on any word it does not recognise as harmless, which is what cut wrong commits from 27 of 60 to 0 of 18 on unseen cues.
+**0:45 to 1:10, early commit (Test Lab).**
+Click "Clean early commit", then Replay. Watch the chips fill in and the dark PICKED chip land at word 11 of 15, four words before the end. Point at "Matches ground truth".
 
-**1:55 to 2:20, failure injection.**
-Select "Search failure injected" (or choose the fault menu: search raises). Run it. Show that two searches fail, the counter reads search_errors 2, and the agent still commits the right product at the same word. Then switch the fault to "results truncated" and show that it refuses to commit on incomplete results but the final answer is still right. Say: a failed search never turns into a wrong commit.
+**1:10 to 1:40, correction held (the hero shot).**
+Click "Correction held" and Replay. At "XL." one product already fits, so a naive agent would commit. Show the amber HOLDING chips. The shopper says "sorry, I meant M", and the agent commits the right dress at word 15. Say: any word the agent cannot recognise as harmless holds the commit, because it may start a correction.
 
-**2:20 to 2:45, results with confidence intervals.**
-Show RESULTS.md. Dev score 46.0, bootstrap 45.2 to 46.9, against the baseline's 20.0, 0 wrong commits in 219. Then the strict against lenient table: on unseen correction wording the lenient version made 27 wrong commits in 60 and 14 in 83, the strict one 0 in 18 and 2 in 58. Show the learned-gate table: learned gates won on our synthetic sets but lost 1.94 points on real dev data, so the rules stay.
+**1:40 to 2:00, Hinglish and voice.**
+Click the microphone and say: "ek Carrafel navy blue backpack below fifteen hundred chahiye". Show the words appearing live and the match. Say: Hindi-English requests and a voice demo with the browser's speech-to-text.
 
-**2:45 to 3:00, honest limits.**
-Say: dev is 300 requests; every other set is from our own generators, so out-of-sample means out of group. The Rezolve integration is tested against a stub and was never run live. We cut the LLM because we could not measure it. Strict costs 0.09 points on dev. Two wrong commits remain on our adversarial set. End on the repository name.
+**2:00 to 2:20, failure injection.**
+Select "Search failure injected" and Replay. Show "2 injected faults survived" and the same product at the same word. Then show the Test Lab line "4 of 4 scenarios correct". Say: a failed search never turns into a wrong commit.
+
+**2:20 to 2:50, the real benchmark (Benchmark tab).**
+Press Run on the official dev set. Show the score 46.0 against the baseline's 20.0, accuracy 100%, wrong commits 0, earliness 1.41 words. Show the "How early it picked" counts and the by-type table (corrections, late constraints, Hinglish all 100%). Say: the numbers equal what evaluate.py prints.
+
+**2:50 to 3:00, honest limits.**
+Say: dev is 300 requests and every other set was written by us, so the hidden set may behave differently. Two wrong commits remain on our adversarial set. We kept a learned gate that scored higher on our own data and lost on the real dev set. Flash http://localhost:8000/docs for the API. End on the repository name.

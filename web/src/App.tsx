@@ -256,10 +256,15 @@ export default function App() {
   );
   const step: Step | undefined = steps[steps.length - 1];
   const committedId = steps.find((s) => s.commit)?.commit ?? null;
-  const picked = committedId ? (productById.get(committedId) ?? null) : null;
+  // Once the whole request is in, the final answer wins. If a later word changed the request after
+  // an early pick, the early pick no longer stands and the Shop must agree with the Test Lab.
+  const changedMind = view === null && !!committedId && !!result?.final && result.final !== committedId;
+  const picked = committedId && !changedMind ? (productById.get(committedId) ?? null) : null;
   const searches = step?.searches ?? 0;
   const best =
-    !picked && submitted && view === null && result?.final ? (productById.get(result.final) ?? null) : null;
+    !picked && (submitted || changedMind) && view === null && result?.final
+      ? (productById.get(result.final) ?? null)
+      : null;
   const match = picked ?? best;
   const resultsMode = tab === "Shop" && showResults;
   const faultState = result && result.inject !== "none" && result.injected > 0 ? (FAULT_NOTE[result.inject] ?? "") : "";
@@ -1155,6 +1160,8 @@ export default function App() {
                   <p>
                     {picked
                       ? `Picked ${result ? result.words_saved : 0} word${result?.words_saved === 1 ? "" : "s"} before the end`
+                      : changedMind
+                        ? `It first picked ${committedId} at word ${result?.first_commit}, then a later word changed the request. This is its final answer${result && result.mismatch.length ? `, and it misses on ${result.mismatch.join(", ")}` : ""}.`
                       : result && result.mismatch.length
                         ? `Nothing fits every detail. This is closest, and misses on ${result.mismatch.join(", ")}.`
                         : "The agent waited for the whole request, then picked the best fit."}

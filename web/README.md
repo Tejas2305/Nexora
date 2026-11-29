@@ -1,46 +1,41 @@
-# AAGE — Anticipatory Commerce Agent
+# AAGE storefront (React + Vite)
 
-A responsive, UI-only React + Vite shopping experience. No backend, account, payment service, or ML model is required. Cart state lives in browser session storage.
+The web front end for the anticipatory commerce agent. It is not a mock-up: every word typed or spoken goes to the live Python agent through `/api`, and the Test Lab and Benchmark tabs run real requests and real benchmark jobs. The Python server (`python -m app.server` in the project root) serves the built site from `dist/` and the API on the same port.
 
 ## Commands
 
-- `pnpm dev` — local development (Figma Make already supervises its preview server).
-- `pnpm build` — regenerates and validates the entire catalogue, then builds to `dist/`.
-- `pnpm preview` — serves the production build locally.
-- `pnpm test` — catalogue coverage, asset mapping, pagination and agent behaviour tests.
-- `pnpm validate` — regenerates and validates bundled product data and images.
-- `pnpm format` — repository formatter.
+Run from this folder (`web/`).
 
-Deploy the contents of `dist/` to any static website host. No runtime secrets required.
+- `npm install`, once.
+- `npm run dev` starts the dev server on http://localhost:5173 and proxies `/api` to the Python server on port 8000, so start that first.
+- `npm run build` regenerates the product data from `../catalogue.csv`, validates it, and builds to `dist/`. The Python server serves `dist/`, so rebuild after any change here.
+- `npm test` runs the catalogue, image-mapping and pagination checks.
+- `npm run validate` regenerates and validates the product data without building.
 
 ## Source of truth
 
-`public/data/catalogue.csv` is the supplied, complete 1,074-row catalogue. `scripts/catalogue.mjs` parses quoted CSV, normalizes prices, and rebuilds runtime JSON and manifests against the bundled WebP assets. Replacing the CSV updates the app without retaining stale product cards; new models without mapped photos use the explicit shopping-placeholder image until photography is prepared.
+`../catalogue.csv` is the only product source. `scripts/catalogue.mjs` parses it and builds `src/data/catalogue.json`, `src/data/categories.json` and the manifests in `public/data/`. There is no second copy of the CSV. Each product's image is chosen from its own brand, title, category and colour, and from nothing else; a test checks this for all 1,074 rows. A product with no matching photo gets the neutral placeholder `public/assets/catalogue-fallback.webp`, and the build fails on duplicate ids or missing files.
 
-There are 18 brands, 16 categories, 16 colours, 18 size values (including the empty/one-size value), and 416 title/model combinations. Each SKU has its own manifest entry. Shared size variants reuse the same model image. All 416 product assets are WebP; all interface icons and the favicon are PNG. No vector assets or inline vector markup are shipped.
+There are 18 brands, 16 categories, 16 colours and 416 title and colour models. Each size of a model reuses the same image.
 
-All 16 categories now use AI-generated product photography. Two locally bundled contact sheets provide 28 base photographs: 16 footwear/bag photos and 12 apparel/accessory photos. Cropping and material-colour adaptation produce 416 local WebP model/colour assets, mapped to all 1,074 catalogue rows. The previously ungenerated categories—t-shirts, shirts, jeans, dresses, kurtas, hoodies, jackets, track pants, caps, headphones, watches and wallets—now have photographic imagery, not rasterized illustrations.
+**About the photos.** They are representative AI-generated category photographs, colour-matched to each model, not photos of the exact fictional products. The quick-view dialog says so. Provenance is in `public/data/photo-provenance.json` and `public/data/asset-sources.json`.
 
-These are **representative category photographs, not 416 independently generated photos of exact branded models**. Models in a category can share the same photographic silhouette; colour variants preserve the generated texture while matching the catalogue colour. Size variants reuse the same image. `public/data/asset-sources.json` and `public/data/photo-provenance.json` record source sheets, crop coordinates for the new categories, category/colour assignments, and output paths. Quick view explicitly labels the representative AI-generated imagery. The campaign hero is an AI-generated editorial still life.
+## What the tabs do
 
-To re-prepare the apparel/accessory photos, install Pillow and run `python scripts/prepare-product-photos.py`, followed by `pnpm build`. Python is not required for regular builds or deployment. The current catalogue has full photographic coverage; there is no illustration fallback.
+- **Shop.** Typing or speaking sends the words to `/api/run`. The page shows the request word by word with each word tagged by what it set, plus corrections, "A or B" choices, exclusions, the candidate count and the product picked. A search opens a separate results page. Category and filter controls replace the current search instead of stacking on it. The cart is kept in `sessionStorage` and nothing is charged.
+- **Test Lab.** A request console with ground truth and fault injection, the scenarios from `/api/scenarios`, a check that each reaches its ground truth, a replay with a per-word trace, and the request's score with the formula.
+- **Benchmark.** Starts a job with `/api/bench/start` and polls `/api/bench/status`. The numbers are the ones `evaluate.py` prints.
 
-Manifests: `public/data/images.json`, `public/data/categories.json`, `public/data/manifest.json`. The build fails on duplicate product IDs, missing resolved assets (including the fallback), or non-local asset paths.
+Speech uses the browser's `SpeechRecognition` (Chrome or Edge, and it needs internet because the browser sends audio to its speech service). Opera shows a notice instead.
 
-## Missing-image protection
+## Files
 
-`public/assets/catalogue-fallback.webp` is a locally bundled, AI-generated ivory shopping bag still life that matches the storefront. It is intentionally category-neutral and is never described as the actual product.
-
-The catalogue builder maps products with missing photo metadata/files to this image and explicitly records `Fallback` in their image status. Category images prefer a valid product photo and otherwise use the same fallback. The data manifest records fallback usage separately; the current supplied catalogue needs zero fallback mappings.
-
-The shared `CatalogueImage` component also handles absent sources and runtime loading failures across product cards, category tiles, search suggestions, collection banners, committed products, quick view and the bag. Failed loads retry once with the local fallback; if that image itself fails, an accessible neutral text state ends the retry chain. Changing the image source resets the component's error state.
-
-## Interactions
-
-Shop provides incremental text parsing, simulated word-by-word replay, category, brand, colour, size and budget filters, corrections, exclusions, unique-match commits, all-SKU load-more access, sorting, quick view, size selection, wishlist UI, cart quantities and removal. Native modal dialogs provide focus containment, Escape dismissal, and restored focus. Animations respect reduced-motion settings.
-
-Test Lab exposes four illustrative scenarios, fault selection and a per-word trace. Faults prevent committing while incomplete. Benchmark is an explicitly labelled visual simulation: dataset sizes and scores are demonstration values, not official evaluation results. The four request previews are illustrative, not a supplied official dev dataset. No official request dataset was attached.
-
-Microphone input uses browser speech recognition when supported and reports unsupported browsers or denied access without fabricating speech. Recognition availability depends on the browser and may use its speech service.
-
-Automated tests cover data and agent logic. Browser interaction, responsive layout, and image decoding checks must be performed in the preview; the Node tests do not claim to substitute for those checks.
+```
+src/App.tsx          the storefront, Test Lab and the agent panel
+src/Benchmark.tsx    the Benchmark tab
+src/api.ts           typed client for the Python API
+src/components/      CatalogueImage (image with one retry to the fallback)
+scripts/             catalogue build and its tests
+public/              product photos, icons, data manifests
+dist/                the build the Python server serves (committed)
+```

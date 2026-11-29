@@ -1,1 +1,0 @@
-Historical material. These files were written against earlier versions of the code (lenient default, an LLM path, bucket calibration, class-level settings). Where they disagree with README.md or RESULTS.md, those two win. `verify/` scripts use the old class-attribute API and no longer run.

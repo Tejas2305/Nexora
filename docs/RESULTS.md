@@ -12,7 +12,8 @@ Every number below was produced by a command listed in the claims audit at the e
 5. **Rezolve was never run live.** The client is implemented and tested against a local stub server only. Its response schema is an assumption built from the starter kit and fails loudly on a mismatch. Every result here used the local `search.py`. Whether a stub-tested integration satisfies the "use at least one Rezolve capability" rule is a question for the organisers.
 6. **The LLM path was cut** because it could not be measured without an API key. The system is deterministic.
 7. **Inherent limit.** A constraint that arrives after a product is already pinned and makes the request unsatisfiable cannot be foreseen by any early-commit strategy.
-8. **Not verified:** Python 3.9 (grammar-checked only; the tests passed on 3.10, 3.12 and 3.15), and the tester UI was syntax-checked and its endpoints tested but never rendered in a browser.
+8. **Not verified:** Python 3.9 (grammar-checked only; the tests passed earlier on 3.10, 3.12 and 3.15 and were re-run on 3.11 only). The web app was driven in headless Chrome (typing, replay, benchmark, scenario checks, the Opera notice) but the microphone itself was not tested.
+9. **The hand-authored set is no longer held out.** Its remaining failure, hw-0181, was fixed after someone saw it in the Test Lab (see that section). Its 1.000 accuracy is a regression check, not a forecast.
 
 ## Headline: official dev set
 
@@ -65,14 +66,29 @@ The lenient arm shows 46.1 on dev rather than the 46.2 seen earlier. A parser ch
 
 | set | arm | requests | wrong commits | wrong finals | score before | score after | accuracy before | accuracy after |
 |---|---|---|---|---|---|---|---|---|
-| all | strict | 500 | 1 to 0 | 5 to 1 | 43.1 (42.1 to 43.9) | 43.7 (43.1 to 44.3) | 0.990 | 0.998 |
-| all | lenient | 500 | 1 to 0 | 5 to 1 | 43.7 (42.8 to 44.6) | 44.3 (43.6 to 44.9) | 0.990 | 0.998 |
+| all | strict | 500 | 1 to 0 | 5 to 0 | 43.1 (42.1 to 43.9) | 43.8 (43.3 to 44.4) | 0.990 | 1.000 |
+| all | lenient | 500 | 1 to 0 | 5 to 0 | 43.7 (42.8 to 44.6) | 44.4 (43.8 to 45.0) | 0.990 | 1.000 |
 | fit half | strict | 259 | 1 to 0 | 3 to 0 | 42.7 (41.2 to 44.1) | 43.8 (43.0 to 44.6) | 0.988 | 1.000 |
 | fit half | lenient | 259 | 1 to 0 | 3 to 0 | 43.2 (41.7 to 44.6) | 44.3 (43.5 to 45.1) | 0.988 | 1.000 |
-| **test half** | strict | 241 | 0 to 0 | 2 to 1 | 43.4 (42.4 to 44.4) | 43.6 (42.6 to 44.5) | 0.992 | 0.996 |
-| test half | lenient | 241 | 0 to 0 | 2 to 1 | 44.2 (43.1 to 45.3) | 44.3 (43.2 to 45.2) | 0.992 | 0.996 |
+| test half | strict | 241 | 0 to 0 | 2 to 0 | 43.4 (42.4 to 44.4) | 43.8 (43.0 to 44.7) | 0.992 | 1.000 |
+| test half | lenient | 241 | 0 to 0 | 2 to 0 | 44.2 (43.1 to 45.3) | 44.5 (43.7 to 45.4) | 0.992 | 1.000 |
 
-The fit-half gain is expected, since those requests produced the fixes. The test half is the evidence: one of two wrong finals was fixed (hw-0074, the same bare-spelled-size pattern) and hw-0181 remains. The score change there is +0.2 with heavily overlapping intervals, so this is thin evidence of generalisation, not proof. The six other groups produced byte-identical commits and final answers after the fixes, and dev is still 46.0.
+**Update, after the split was used up.** The first version of this section kept hw-0181 ("1600 cap") unfixed on purpose, so the test half stayed an honest check: it then showed one of two wrong finals fixed (hw-0074) and hw-0181 remaining. hw-0181 was later reproduced in the Test Lab and fixed, because a number before "cap" meant a price limit when the request already named another product. The rule is: "cap" is a price limit after a budget word, and also when the request names another product and "cap" sits next to an amount ("cap at 1600", "cap of 1,600", "1600 cap", "capped at"); otherwise it is a hat ("black cap", "white Pacevo cap under 400", and "no more than 1000 cap navy Strydo" in set C, which is a hat). The test half has therefore been used for fixing and is no longer a held-out measure. The wider rule beyond hw-0181 and hw-0031 is covered by unit tests (`tests/test_category_choices.py`), not by any data in the repository.
+
+Checked after the change: across eight request sets (dev, A, B, C, D, ADV, both hand-authored halves) the commits and final answers are identical to the recorded fingerprint except in the test half, where only hw-0181 changed (`python3 holdout/fingerprint.py compare reports/fingerprint.json`). The six-group table above regenerated to the same numbers. A scan of all 1,500 dev and hold-out requests found 57 that contain "cap", all read correctly: 2 are price limits (hw-0031, hw-0181) and the rest are hats, including 23 requests with no valid target.
+
+## Robustness by request type (dev)
+
+The brief scores corrections and late constraints separately. Official dev set, `python3 evaluate.py --agent agent.py`:
+
+| type | requests | accuracy | wrong commits | earliness | score |
+|---|---|---|---|---|---|
+| plain | 177 | 1.000 | 0 | 11.7% | 47.0 |
+| correction ("black, no wait, white") | 55 | 1.000 | 0 | 9.1% | 44.7 |
+| late constraint | 50 | 1.000 | 0 | 6.0% | 43.6 |
+| code-mixed (Hindi and English) | 25 | 1.000 | 0 | 10.7% | 46.3 |
+
+Filters reported at the last word match the gold ones at 1.00 (as printed, rounded to two places) for category, colour, size, brand and maximum price. Corrections and late constraints give up earliness, not accuracy: the agent waits where a correction could follow. Beyond dev, the unseen-cue set C and the adversarial set below test the same behaviour on wording we wrote ourselves.
 
 ## The adversarial correction set
 
@@ -179,9 +195,9 @@ python3 app/demo.py --fast
 | claim | command | output |
 |---|---|---|
 | Dev score 46.0, baseline 20.0, accuracy 1.000 against 0.527, 0 wrong commits | `python3 evaluate.py --agent agent.py --log results_dev.jsonl` | `SCORE 46.0 (baseline 20.0)`, `accuracy 1.000 (baseline 0.527)`, `wrong commits 0 in 0 requests` |
-| Earliness 10.2%, best possible 16.3%, 1.06 searches, 0.04 ms/word, p95 0.22 ms | same | `earliness 1.41 words before the end (10.2% of the request, best possible 16.3%)`, `searches/request 1.06`, `latency 0.04 ms/word, p95 0.22 ms` |
+| Earliness 10.2%, best possible 16.3%, 1.06 searches, about 0.10 ms/word, p95 under 1 ms (varies by machine: 0.04 ms earlier on another one) | same | `earliness 1.41 words before the end (10.2% of the request, best possible 16.3%)`, `searches/request 1.06`, `latency 0.10 ms/word, p95 0.49 ms` |
 | Dev CI 45.2 to 46.9; table for all six groups; paired strict minus lenient | `python3 holdout/results_table.py` | tables in `reports/results_ci.md`, dev row `46.0 (45.2 to 46.9)` |
-| 145 tests pass | `python3 -m unittest discover -s tests` | `Ran 145 tests ... OK` (also on `python3.10` and `python3.12`) |
+| 162 tests pass | `python3 -m unittest discover -s tests` | `Ran 162 tests ... OK` (Python 3.11, Windows; the earlier 145 also passed on 3.10 and 3.12, not re-run) |
 | Dev score 46.0 on Python 3.10 and 3.12 | `python3.10 evaluate.py --agent agent.py --no-baseline` (and 3.12) | `SCORE 46.0` for both |
 | Code parses under the Python 3.9 grammar | `ast.parse(source, feature_version=(3, 9))` on every `.py` outside `docs/` | `46 files parsed ... failures: none` |
 | Refactor, LLM removal and word-list move changed no behaviour | `python3 holdout/fingerprint.py compare <baseline>` | `IDENTICAL on all six groups`; digests dev `72bff60ee392a701`, A `d469423de504d7a1`, B `e20d7f255d4830b5`, C `6efe64ed7859b7c8`, D `43e5cf761084074e`, ADV `659fd0248d114c6f` |
@@ -194,7 +210,11 @@ python3 app/demo.py --fast
 | Settings ablation | `python3 holdout/knob_ablation.py` | `reports/knob_ablation.md` |
 | `finish()` cost and the bound of 7 | `python3 holdout/finish_cost.py`, `tests/test_finish_bound.py` | `reports/finish_cost.md`, `Proven upper bound for finish(): 7 searches` |
 | Four demo scenarios end on the ground truth; injected failures counted | `python3 app/demo.py --fast`, `tests/test_scenarios.py` | four `MATCHES ground truth`; `counters {'search_errors': 2}` |
-| UI script has valid syntax | `node --check` on the extracted script | exit 0 (not rendered in a browser) |
+| Web app typechecks, builds and its data tests pass | `cd web && npx tsc --noEmit && npm run build && node --test scripts/catalogue.test.mjs` | no type errors, built, `pass 10` |
+| Dev log is unchanged by the later parser changes | `python3 evaluate.py --agent agent.py --log results_dev.jsonl`, then `git diff --ignore-space-at-eol results_dev.jsonl` | no difference |
+| Eight sets keep identical commits and answers except hw-0181 | `python3 holdout/fingerprint.py compare reports/fingerprint.json` | `DIFFERENT on ['HWtest']` only |
+| Hand-authored set after the fixes: 43.8, accuracy 1.000 | `python3 holdout/handwritten_report.py` | `HW strict ... 43.8 (43.3 to 44.4) ... 0.990 ... 1.000` |
+| API routes are documented and served | `python3 -m unittest tests.test_openapi` | `OK`; Swagger UI at `/docs` |
 | Rezolve never run live | `python3 app/demo.py --fast` | `Rezolve: off` on every run; `REZOLVE_API_KEY` unset |
 | Handwritten set: 500 lines, hash prefix | `shasum -a 256 holdout/data/handwritten.jsonl`, `wc -l` | `45e80f074ff08445`, 500 |
 | Handwritten first run: 43.1, baseline 34.3, accuracy 0.990 against 0.868, earliness 6.3% (best 19.2%) | `python3 evaluate.py --agent agent.py --data holdout/data/handwritten.jsonl` (before the parser change) | `SCORE 43.1 (baseline 34.3)`, `accuracy 0.990 (baseline 0.868)`, `wrong commits 1 in 1 requests` |
