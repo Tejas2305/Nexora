@@ -17,10 +17,23 @@ import {
   type Step,
 } from "./api";
 import { CatalogueImage } from "./components/CatalogueImage";
+import { Benchmark } from "./Benchmark";
 import { FALLBACK_IMAGE } from "./image-assets";
 
 type Product = (typeof catalogue)[number];
 type CartItem = { id: string; quantity: number };
+type Check = {
+  id: string;
+  title: string;
+  target: string;
+  final: string | null;
+  ok: boolean;
+  firstCommit: number | null;
+  words: number;
+  searches: number;
+  injected: number;
+  inject: string;
+};
 const money = (value: number) => `₹${value.toLocaleString("en-IN")}`;
 const tokens = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 const productById = new Map(catalogue.map((p) => [p.product_id, p]));
@@ -55,6 +68,27 @@ function filterLabel(key: string, value: string | number) {
   if (key === "min_price") return `Over ${money(Number(value))}`;
   if (key === "size") return `Size ${value}`;
   return String(value);
+}
+const SLOT_NAME: Record<string, string> = {
+  category: "category",
+  colour: "colour",
+  brand: "brand",
+  size: "size",
+  max_price: "budget",
+  min_price: "min price",
+};
+// What a word changed: the filters it set or replaced, and anything it excluded.
+function changedBy(prev: Step | undefined, step: Step) {
+  const out: string[] = [];
+  for (const k of Object.keys(SLOT_NAME)) {
+    const now = step.filters[k];
+    if (now != null && String(prev?.filters[k] ?? "") !== String(now)) out.push(SLOT_NAME[k]);
+  }
+  for (const k of Object.keys(step.excluded ?? {})) {
+    const was = JSON.stringify(prev?.excluded?.[k] ?? []);
+    if (was !== JSON.stringify(step.excluded[k])) out.push(`not ${SLOT_NAME[k] ?? k}`);
+  }
+  return out;
 }
 function stepFilters(step?: Step) {
   return Object.entries(step?.filters ?? {}).map(([k, v]) => filterLabel(k, v));
@@ -190,6 +224,7 @@ export default function App() {
   const [saved, setSaved] = useState<string[]>([]);
   const [replaying, setReplaying] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [showResults, setShowResults] = useState(false);
   const [listening, setListening] = useState(false);
   const [operaNotice, setOperaNotice] = useState(false);
   const [fault, setFault] = useState("none");
@@ -201,12 +236,16 @@ export default function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [datasetKey, setDatasetKey] = useState("dev");
+  const [benchLimit, setBenchLimit] = useState(0);
   const [bench, setBench] = useState<BenchJob | null>(null);
+  const [checks, setChecks] = useState<Check[] | null>(null);
+  const [checking, setChecking] = useState(false);
   const replayRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recRef = useRef<{ stop: () => void } | null>(null);
   const benchRef = useRef<string | null>(null);
   const seq = useRef(0);
   const sentRef = useRef("");
+  const labOutRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -222,6 +261,7 @@ export default function App() {
   const best =
     !picked && submitted && view === null && result?.final ? (productById.get(result.final) ?? null) : null;
   const match = picked ?? best;
+  const resultsMode = tab === "Shop" && showResults;
   const faultState = result && result.inject !== "none" && result.injected > 0 ? (FAULT_NOTE[result.inject] ?? "") : "";
   const agent = useMemo(() => {
     const replaced: string[] = [];
@@ -320,6 +360,7 @@ export default function App() {
     stopReplay();
     seq.current++;
     setReplaying(false);
+    setShowResults(false);
     setQuery("");
     setCategory("");
     setBrand("");
@@ -333,6 +374,7 @@ export default function App() {
     const words = tokens(text);
     if (!words.length) return;
     reset();
+    setShowResults(true);
     setLabTarget(target);
     setReplaying(true);
     let run: RunResult;
@@ -376,6 +418,9 @@ export default function App() {
       })
       .catch(() => setApiError("Can't reach the agent. Start the server with python -m app.server."));
   }, []);
+  useEffect(() => {
+    if (tab === "Test Lab" && scenarios.length && !checks && !checking) runChecks();
+  }, [tab, scenarios]);
   useEffect(() => {
     sessionStorage.setItem("aage-cart", JSON.stringify(cart));
   }, [cart]);
@@ -489,6 +534,7 @@ export default function App() {
     rec.onend = () => {
       setListening(false);
       if (heard) {
+        setShowResults(true);
         fetchNow(heard, true);
       }
     };
@@ -498,6 +544,32 @@ export default function App() {
     } catch {
       setToast("Microphone unavailable. Please type your request.");
     }
+  }
+  async function runChecks() {
+    if (checking || !scenarios.length) return;
+    setChecking(true);
+    const out: Check[] = [];
+    try {
+      for (const sc of scenarios) {
+        const r = await runAgent(tokens(sc.text), sc.inject);
+        out.push({
+          id: sc.id,
+          title: sc.title,
+          target: sc.target,
+          final: r.final,
+          ok: r.final === sc.target,
+          firstCommit: r.first_commit,
+          words: r.words,
+          searches: r.searches,
+          injected: r.injected,
+          inject: sc.inject,
+        });
+        setChecks([...out]);
+      }
+    } catch {
+      setApiError("Can't reach the agent. Start the server with python -m app.server.");
+    }
+    setChecking(false);
   }
   async function randomRequest() {
     try {
@@ -513,11 +585,12 @@ export default function App() {
     benchRef.current = null;
     let rows: BenchRow[] = [];
     try {
-      const { id, total } = await startBench(datasetKey);
+      const { id, total } = await startBench(datasetKey, benchLimit || undefined);
       benchRef.current = id;
       setBench({
-        id, name: "", total, done: 0, status: "running", summary: null, running: null, baseline: null,
-        by_tag: null, latency: null, error: null, rows: [], elapsed: 0,
+        id, dataset: datasetKey, name: "", total, done: 0, status: "running", summary: null, running: null,
+        baseline: null, by_tag: null, baseline_by_tag: null, filter_accuracy: null, latency: null, error: null,
+        rows: [], elapsed: 0,
       });
       while (benchRef.current === id) {
         const st = await benchStatus(id, rows.length);
@@ -553,8 +626,14 @@ export default function App() {
     return { correct, wrong, early, score: score * 100 };
   })();
   function selectCategory(value: string) {
-    setCategory(value);
-    gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    reset();
+    if (value) {
+      setCategory(value);
+      setShowResults(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
   function productCard(p: Product, i: number) {
     const sizes = [
@@ -679,22 +758,8 @@ export default function App() {
       </div>
       <div className="agent-stats">
         <div>
-          <strong>
-            {agent.confidence}
-            <small>%</small>
-          </strong>
-          <span>Confidence</span>
-          <div className="mini-meter">
-            <i style={{ width: `${agent.confidence}%` }} />
-          </div>
-        </div>
-        <div>
           <strong>{filtered.length.toLocaleString()}</strong>
           <span>Candidates</span>
-        </div>
-        <div>
-          <strong>{searches.toString().padStart(2, "0")}</strong>
-          <span>Searches</span>
         </div>
         <span className="status-badge">
           <i />
@@ -713,6 +778,60 @@ export default function App() {
                     : "Standing by"}
         </span>
       </div>
+      {result && result.steps.length > 0 && (
+        <div className="heard-row" aria-label="The request, word by word">
+          {(() => {
+            // Which filter each word belongs to. A word that continues a phrase ("pant" after "track")
+            // carries the same label, so a two-word category is tagged on both words.
+            let prevKeys: string[] = [];
+            return result.steps.map((st, i) => {
+              const heard = i < steps.length;
+              const changed = heard ? changedBy(result.steps[i - 1], st) : [];
+              let kinds = changed;
+              if (heard && !changed.length && !st.holding && !st.commit) {
+                const clean = st.word.toLowerCase().replace(/[^a-z0-9]/g, "");
+                const carry = prevKeys.filter(
+                  (k) => clean.length > 1 && String(st.filters[k] ?? "").toLowerCase().includes(clean),
+                );
+                kinds = carry.map((k) => SLOT_NAME[k]);
+              }
+              prevKeys = heard
+                ? Object.keys(SLOT_NAME).filter((k) => kinds.includes(SLOT_NAME[k]) || kinds.includes(`not ${SLOT_NAME[k]}`))
+                : [];
+              const kind = !heard
+                ? ""
+                : st.commit
+                  ? "pick"
+                  : st.holding
+                    ? "hold"
+                    : kinds.some((k) => k.startsWith("not "))
+                      ? "not"
+                      : kinds[0]?.replace(" ", "-") ?? "";
+              const label = !heard
+                ? ""
+                : st.commit
+                  ? "picked"
+                  : st.holding
+                    ? "holding"
+                    : kinds.join(" + ");
+              const cls = [
+                "heard-word",
+                !heard ? "upcoming" : "",
+                heard && i === steps.length - 1 ? "now" : "",
+                kind ? `k-${kind}` : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+              return (
+                <span className={cls} key={i}>
+                  <b>{st.word}</b>
+                  <small>{label || "\u00a0"}</small>
+                </span>
+              );
+            });
+          })()}
+        </div>
+      )}
       {query && (
         <div className="intent-trace">
           <span>UNDERSTOOD</span>
@@ -774,6 +893,7 @@ export default function App() {
           href="#"
           onClick={(e) => {
             e.preventDefault();
+            reset();
             setTab("Shop");
           }}
           aria-label="AAGE home"
@@ -789,7 +909,8 @@ export default function App() {
               e.preventDefault();
               setTab("Shop");
               setSearchFocused(false);
-              gridRef.current?.scrollIntoView({ behavior: "smooth" });
+              if (query.trim()) setShowResults(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
             <Icon name="search" size={19} />
@@ -803,6 +924,7 @@ export default function App() {
                 setQuery(e.target.value);
                 setCategory("");
                 setTab("Shop");
+                setShowResults(!!e.target.value.trim());
               }}
             />
             {query && (
@@ -814,31 +936,6 @@ export default function App() {
               <Icon name="arrow" size={18} />
             </button>
           </form>
-          {searchFocused && query && (
-            <div className="search-suggestions">
-              <div className="suggestion-heading">{filtered.length} matching products</div>
-              {filtered.slice(0, 4).map((p) => (
-                <button
-                  key={p.product_id}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    setQuick(p);
-                    setSearchFocused(false);
-                  }}
-                >
-                  <CatalogueImage src={p.image} alt="" />
-                  <span>
-                    <strong>{p.title}</strong>
-                    <small>
-                      {p.brand} · {money(p.price)}
-                    </small>
-                  </span>
-                  <Icon name="arrow" size={16} />
-                </button>
-              ))}
-              {!filtered.length && <p>No matches. Try a category or brand.</p>}
-            </div>
-          )}
         </div>
         <div className="header-actions">
           <label className="location">
@@ -881,7 +978,7 @@ export default function App() {
             onClick={() => {
               reset();
               setTab("Shop");
-              gridRef.current?.scrollIntoView({ behavior: "smooth" });
+              window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
             <Icon name="grid" size={15} /> All products
@@ -920,7 +1017,7 @@ export default function App() {
       <main>
         {tab === "Shop" ? (
           <>
-            <section className="hero">
+            <section className={`hero ${resultsMode ? "is-hidden" : ""}`}>
               <div className="hero-copy">
                 <div className="eyebrow">
                   <span /> SHOPPING, A STEP AHEAD
@@ -962,7 +1059,7 @@ export default function App() {
                 <span className="hero-image-label">YOUR EVERYDAY, THOUGHTFULLY FOUND.</span>
               </div>
             </section>
-            <section className="search-section">
+            <section className={`search-section ${resultsMode ? "is-hidden" : ""}`}>
               <div className="search-heading">
                 <h2>What are you looking for?</h2>
                 <span>
@@ -974,7 +1071,8 @@ export default function App() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   fetchNow(query, true);
-                  gridRef.current?.scrollIntoView({ behavior: "smooth" });
+                  if (query.trim()) setShowResults(true);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               >
                 <Icon name="search" size={22} />
@@ -984,6 +1082,7 @@ export default function App() {
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
+                    setCategory("");
                   }}
                   placeholder="Try “blue running shoes, size 9, under ₹6,000”…"
                 />
@@ -1025,8 +1124,22 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              {agentPanel}
+              {query && agentPanel}
             </section>
+            {resultsMode && (
+              <section className="results-top">
+                <button
+                  className="text-button back-link"
+                  onClick={() => {
+                    reset();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <Icon name="arrow" size={16} /> Back to shop
+                </button>
+                {query && agentPanel}
+              </section>
+            )}
             {match && (
               <section className="picked-panel">
                 <CatalogueImage src={match.image} alt={match.title} />
@@ -1041,10 +1154,10 @@ export default function App() {
                   </p>
                   <p>
                     {picked
-                      ? `${agent.confidence}% confidence · ${searches} search${searches === 1 ? "" : "es"} · picked ${result ? result.words_saved : 0} word${result?.words_saved === 1 ? "" : "s"} before the end`
+                      ? `Picked ${result ? result.words_saved : 0} word${result?.words_saved === 1 ? "" : "s"} before the end`
                       : result && result.mismatch.length
                         ? `Nothing fits every detail. This is closest, and misses on ${result.mismatch.join(", ")}.`
-                        : `The agent waited for the whole request, then picked the best fit · ${result?.searches ?? 0} search${result?.searches === 1 ? "" : "es"}`}
+                        : "The agent waited for the whole request, then picked the best fit."}
                   </p>
                   <strong>{money(match.price)}</strong>
                 </div>
@@ -1058,7 +1171,7 @@ export default function App() {
                 </div>
               </section>
             )}
-            <section className="category-section">
+            <section className={`category-section ${resultsMode ? "is-hidden" : ""}`}>
               <div className="section-heading">
                 <div>
                   <span className="eyebrow">A GOOD PLACE TO START</span>
@@ -1118,7 +1231,7 @@ export default function App() {
                   <p>
                     {filtered.length.toLocaleString()} products
                     {query || category
-                      ? " matching your intent"
+                      ? " matching your intent, each one checked against your filters"
                       : ` from ${brandCount} independent brands. One less thing to overthink.`}
                   </p>
                 </div>
@@ -1229,7 +1342,7 @@ export default function App() {
                 </div>
               )}
             </section>
-            <section className="collection-edit">
+            <section className={`collection-edit ${resultsMode ? "is-hidden" : ""}`}>
               <div className="section-heading">
                 <div>
                   <span className="eyebrow">THE EVERYDAY EDIT</span>
@@ -1280,7 +1393,7 @@ export default function App() {
                 ))}
               </div>
             </section>
-            <section className="promise-strip">
+            <section className={`promise-strip ${resultsMode ? "is-hidden" : ""}`}>
               <div>
                 <Icon name="sparkle" size={25} />
                 <span>
@@ -1314,27 +1427,6 @@ export default function App() {
               See how AAGE connects the dots, one word at a time. Every word below is run through
               the live agent on this server, with real searches over the catalogue.
             </p>
-            <div className="scenario-grid">
-              {scenarios.map((s, i) => (
-                <button
-                  key={s.id}
-                  className="scenario"
-                  onClick={() => {
-                    setLabRequest(s.text);
-                    setFault(s.inject);
-                    setLabTarget(s.target);
-                  }}
-                >
-                  <span>0{i + 1}</span>
-                  <Icon name={["sparkle", "clock", "mic", "shield"][i % 4]} />
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
-                  <span className="text-button">
-                    Load scenario <Icon name="arrow" size={16} />
-                  </span>
-                </button>
-              ))}
-            </div>
             <div className="lab-console">
               <div className="section-heading">
                 <h2>A request. Every little decision.</h2>
@@ -1373,14 +1465,76 @@ export default function App() {
                 <button
                   className="primary"
                   disabled={replaying}
-                  onClick={() => replay(labRequest, fault, labTarget)}
+                  onClick={() => {
+                    replay(labRequest, fault, labTarget);
+                    setTimeout(
+                      () => labOutRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                      200,
+                    );
+                  }}
                 >
                   <Icon name="play" size={15} />
                   {replaying ? "Replaying…" : "Replay word by word"}
                 </button>
               </div>
             </div>
-            {agentPanel}
+            <div className="scenario-grid">
+              {scenarios.map((s, i) => (
+                <button
+                  key={s.id}
+                  className="scenario"
+                  onClick={() => {
+                    setLabRequest(s.text);
+                    setFault(s.inject);
+                    setLabTarget(s.target);
+                  }}
+                >
+                  <span>0{i + 1}</span>
+                  <Icon name={["sparkle", "clock", "mic", "shield"][i % 4]} />
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
+                  <span className="text-button">
+                    Load scenario <Icon name="arrow" size={16} />
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="check-panel">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">IS IT WORKING?</span>
+                  <h2>
+                    {checks
+                      ? `${checks.filter((c) => c.ok).length} of ${scenarios.length} scenarios correct`
+                      : "Checking the scenarios…"}
+                  </h2>
+                </div>
+                <button className="outline-button" disabled={checking} onClick={runChecks}>
+                  {checking ? "Checking…" : "Run all checks"}
+                </button>
+              </div>
+              <div className="check-list">
+                {(checks ?? []).map((c) => (
+                  <div className={`check-row ${c.ok ? "ok" : "bad"}`} key={c.id}>
+                    <span className="check-mark">{c.ok ? "Correct" : "Wrong"}</span>
+                    <strong>{c.title}</strong>
+                    <span>
+                      expected {c.target}, got {c.final ?? "nothing"}
+                    </span>
+                    <span>
+                      {c.firstCommit
+                        ? `picked at word ${c.firstCommit} of ${c.words} (${c.words - c.firstCommit} early)`
+                        : "waited for the end"}
+                    </span>
+                    <span>
+                      {c.searches} search{c.searches === 1 ? "" : "es"}
+                      {c.injected ? ` · ${c.injected} injected fault${c.injected === 1 ? "" : "s"} survived` : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div ref={labOutRef}>{agentPanel}</div>
             <div className="trace-table">
               <div className="section-heading">
                 <h2>The word-by-word trace</h2>
@@ -1393,12 +1547,11 @@ export default function App() {
                       {[
                         "#",
                         "Word",
-                        "Detected filters",
-                        "Confidence",
-                        "Candidates",
+                        "Filters after this word",
+                        "Matches",
+                        "Conf.",
                         "Searches",
-                        "Agent reason",
-                        "Commit",
+                        "Decision",
                       ].map((h) => (
                         <th key={h}>{h}</th>
                       ))}
@@ -1412,17 +1565,16 @@ export default function App() {
                           <strong>{s.word}</strong>
                         </td>
                         <td>{stepFilters(s).join(" · ") || "—"}</td>
-                        <td>{Math.round(s.confidence * 100)}%</td>
                         <td>{s.candidates ?? s.ids?.length ?? "—"}</td>
+                        <td>{Math.round(s.confidence * 100)}%</td>
                         <td>{s.searches}</td>
                         <td>
                           {s.commit
-                            ? REASON.committed
+                            ? `${REASON.committed} (${s.commit})`
                             : s.reason === "not_unique" && s.candidates != null
                               ? `${s.candidates} still fit`
                               : (REASON[s.reason ?? ""] ?? "—")}
                         </td>
-                        <td>{s.commit ?? "—"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1435,224 +1587,108 @@ export default function App() {
                 )}
               </div>
             </div>
-            {result && view === null && (
-              <div className="lab-result">
-                <h3>
-                  {picked
-                    ? `Committed: ${picked.title}`
-                    : result.final_title
-                      ? `No early commit. Final answer: ${result.final_title.split(" | ")[0]}`
-                      : "Waiting for an unambiguous match"}
-                </h3>
-                <p>
-                  Ground truth check:{" "}
-                  {labScore
-                    ? labScore.correct
-                      ? `Correct. ${result.final} is the product you expected.`
-                      : `Wrong. Expected ${labTarget}, got ${result.final ?? "nothing"}.`
-                    : "No ground truth given."}
-                  {result.mismatch.length > 0 &&
-                    ` The closest product misses on ${result.mismatch.join(", ")}.`}
-                </p>
-                <p>
-                  Request score:{" "}
-                  {labScore
-                    ? `${labScore.score.toFixed(1)} · ${labScore.wrong} wrong commit${labScore.wrong === 1 ? "" : "s"} · ${labScore.early} word${labScore.early === 1 ? "" : "s"} early`
-                    : "Add a ground truth to score it"}{" "}
-                  · Commit word: {result.first_commit ?? "none"} of {result.words} ·{" "}
-                  {result.searches} search{result.searches === 1 ? "" : "es"}
-                  {result.injected > 0 && ` · ${result.injected} injected fault${result.injected === 1 ? "" : "s"}`}
-                </p>
-                {result.final && productById.get(result.final) && (
-                  <button
-                    className="primary"
-                    onClick={() => setQuick(productById.get(result.final!)!)}
-                  >
-                    Inspect result <Icon name="arrow" />
-                  </button>
-                )}
-              </div>
-            )}
-          </section>
-        ) : (
-          <section className="workspace">
-            <div className="eyebrow">MEASURE WHAT MATTERS</div>
-            <h1>
-              Ahead, by the numbers<span>.</span>
-            </h1>
-            <p>
-              A transparent look at agent performance. Every request is scored live by the agent on
-              this server with the same arithmetic as evaluate.py.
-            </p>
-            <div className="benchmark-controls">
-              <label>
-                Evaluation dataset
-                <select
-                  value={datasetKey}
-                  disabled={bench?.status === "running" || bench?.status === "baseline"}
-                  onChange={(e) => {
-                    setDatasetKey(e.target.value);
-                    setBench(null);
-                  }}
-                >
-                  {(meta?.datasets ?? [{ key: "dev", name: "Official dev set", n: 300 }]).map((d) => (
-                    <option key={d.key} value={d.key}>
-                      {d.name} · {d.n} requests
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="outline-button"
-                disabled={!(bench?.status === "running" || bench?.status === "baseline")}
-                onClick={stopBench}
-              >
-                Stop
-              </button>
-              <button
-                className="primary"
-                disabled={bench?.status === "running" || bench?.status === "baseline"}
-                onClick={runBench}
-              >
-                <Icon name="play" size={16} />
-                {bench?.status === "running" || bench?.status === "baseline" ? "Running…" : "Run benchmark"}
-              </button>
-            </div>
-            <div className="benchmark-progress">
-              <i style={{ width: `${bench && bench.total ? (bench.done / bench.total) * 100 : 0}%` }} />
-            </div>
-            <p className="subtle">
-              {bench ? bench.done : 0} / {bench?.total ?? meta?.datasets.find((d) => d.key === datasetKey)?.n ?? 0}{" "}
-              requests ·{" "}
-              {bench?.status === "done"
-                ? "Finished"
-                : bench?.status === "baseline"
-                  ? "Scoring the baseline for comparison"
-                  : bench?.status === "running"
-                    ? "Running"
-                    : bench?.status === "cancelled"
-                      ? "Stopped"
-                      : bench?.status === "error"
-                        ? (bench.error ?? "Something went wrong")
-                        : "Ready to evaluate"}
-            </p>
-            {(() => {
-              const sum = bench?.summary ?? bench?.running ?? null;
-              const base = bench?.baseline ?? null;
-              const cards: [string, string, string][] = [
-                [
-                  "Overall score",
-                  sum ? sum.score.toFixed(1) : "—",
-                  base && sum ? `${sum.score - base.score >= 0 ? "+" : ""}${(sum.score - base.score).toFixed(1)} vs baseline` : "Higher is better",
-                ],
-                ["Accuracy", sum ? `${(sum.accuracy * 100).toFixed(1)}%` : "—", "Correct final matches"],
-                ["Earliness", sum ? `${(sum.early_share * 100).toFixed(1)}%` : "—", "Share of the request saved on average"],
-                [
-                  "Wrong commits",
-                  sum ? String(sum.wrong_commits) : "—",
-                  sum ? `in ${sum.requests_with_wrong_commit} of ${sum.requests} requests` : "Conservative by design",
-                ],
-              ];
-              const rows = bench?.rows ?? [];
-              const buckets = Array.from({ length: 10 }, (_, b) =>
-                rows.filter((r) => Math.min(9, Math.floor(r.early_share * 10)) === b).length,
-              );
-              const top = Math.max(1, ...buckets);
-              const tagName: Record<string, string> = {
-                plain: "Clean requests",
-                late_constraint: "Late constraints",
-                correction: "Corrections",
-                code_mixed: "Hinglish",
-              };
+            {result && view === null && (() => {
+              const final = result.final ? productById.get(result.final) : undefined;
+              const n = result.words;
+              const wasted = Math.max(0, result.searches - 1);
+              const w = meta?.scoring;
               return (
-                <>
-                  <div className="metric-grid">
-                    {cards.map(([label, value, note]) => (
-                      <div className="metric-card" key={label}>
-                        <span>{label}</span>
-                        <strong>{value}</strong>
-                        <small>{note}</small>
-                      </div>
-                    ))}
+                <div className="lab-result">
+                  <div className="vd-head">
+                    <h3>Result</h3>
+                    {labTarget ? (
+                      labScore?.correct ? (
+                        <span className="pill ok">Matches ground truth</span>
+                      ) : (
+                        <span className="pill bad">Expected {labTarget}</span>
+                      )
+                    ) : (
+                      <span className="pill n">no ground truth given</span>
+                    )}
+                    {result.mismatch.length > 0 && (
+                      <span className="pill hold">closest match, misses {result.mismatch.join(", ")}</span>
+                    )}
                   </div>
-                  <div className="chart-grid">
-                    <div className="chart-card">
-                      <h2>Earlier feels better.</h2>
-                      <p>Share of the request still to come when the right product was picked</p>
-                      <div className="histogram">
-                        {buckets.map((count, i) => (
-                          <div key={i}>
-                            <i style={{ height: `${rows.length ? Math.max(3, (count / top) * 100) : 3}%` }} />
-                            <small>{i * 10}%</small>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="chart-card">
-                      <h2>Intent, in all its forms.</h2>
-                      <p>Accuracy by request type</p>
-                      {(bench?.by_tag ?? []).length === 0 && (
-                        <p className="subtle">Run the benchmark to see this.</p>
-                      )}
-                      {(bench?.by_tag ?? []).map((t) => (
-                        <div className="breakdown" key={t.tag}>
-                          <span>{tagName[t.tag] ?? t.tag.replaceAll("_", " ")}</span>
-                          <div>
-                            <i style={{ width: `${t.accuracy * 100}%` }} />
-                          </div>
-                          <strong>{(t.accuracy * 100).toFixed(1)}%</strong>
-                        </div>
-                      ))}
+                  <div className="vd-product">
+                    {final && <CatalogueImage src={final.image} alt="" />}
+                    <div>
+                      <strong>{final?.title ?? "No product"}</strong>
+                      <span>
+                        {result.final ?? "–"}
+                        {final ? ` · ${final.size ? `size ${final.size} · ` : ""}${money(final.price)}` : ""}
+                      </span>
                     </div>
                   </div>
-                </>
+                  <div className="vd-grid">
+                    <div>
+                      <small>First commit</small>
+                      <b>{result.first_commit ? `word ${result.first_commit}` : "none"}</b>
+                    </div>
+                    <div>
+                      <small>Words before the end</small>
+                      <b>
+                        {result.words_saved} <em>of {n}</em>
+                      </b>
+                    </div>
+                    <div>
+                      <small>Searches</small>
+                      <b>
+                        {result.searches} <em>{wasted > 0 ? `${wasted} wasted` : "none wasted"}</em>
+                      </b>
+                    </div>
+                    <div>
+                      <small>Faults injected</small>
+                      <b>{result.injected}</b>
+                    </div>
+                    {labScore && (
+                      <div className="vd-score">
+                        <small>Score for this request</small>
+                        <b>
+                          {labScore.score.toFixed(1)} <em>/ 100</em>
+                        </b>
+                      </div>
+                    )}
+                  </div>
+                  {labScore && w && (
+                    <p className="brk-eq">
+                      {labScore.correct
+                        ? `${w.W_CORRECT} correct + ${w.W_EARLY} × ${labScore.early}/${n} early`
+                        : "0 (final answer wrong)"}
+                      {labScore.wrong > 0 && ` − ${w.P_WRONG} × ${labScore.wrong} wrong commit${labScore.wrong > 1 ? "s" : ""}`}
+                      {wasted > 0 && ` − ${w.P_WASTE} × ${Math.min(wasted, w.WASTE_CAP)} wasted search${wasted > 1 ? "es" : ""}`}
+                      {` = ${(labScore.score / 100).toFixed(3)}`}
+                    </p>
+                  )}
+                  {final && (
+                    <button className="primary" onClick={() => setQuick(final)}>
+                      Inspect result <Icon name="arrow" />
+                    </button>
+                  )}
+                </div>
               );
             })()}
-            <div className="score-formula">
-              <Icon name="lab" />
-              <div>
-                <h3>No black boxes.</h3>
-                <p>
-                  Score per request = {meta ? meta.scoring.W_CORRECT : 0.4} for the right final answer
-                  + {meta ? meta.scoring.W_EARLY : 0.6} × the share of the request still to come when
-                  it committed − {meta ? meta.scoring.P_WRONG : 1} per wrong commit −{" "}
-                  {meta ? meta.scoring.P_WASTE : 0.02} per extra search (at most {meta ? meta.scoring.WASTE_CAP : 10}),
-                  shown ×100. Search budget: {meta?.config.max_searches ?? 8}.
-                  {bench?.baseline && ` Baseline: ${bench.baseline.score.toFixed(1)}.`}
-                  {bench?.summary && ` Wasted searches: ${bench.summary.wasted.toFixed(2)} per request.`}
-                  {bench?.latency && ` Latency: ${bench.latency.mean_ms.toFixed(2)} ms per word.`}
-                </p>
-              </div>
-            </div>
-            <div className="trace-table">
-              <h2>Request-level results</h2>
-              {(bench?.rows ?? []).slice(-8).reverse().map((r) => (
-                <div className="benchmark-row" key={r.id}>
-                  <span>{r.id}</span>
-                  <p>{r.text}</p>
-                  <span>
-                    {r.correct ? "Correct" : "Wrong"}
-                    {r.first_commit ? ` · word ${r.first_commit}/${r.words}` : " · no early commit"}
-                  </span>
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      setTab("Test Lab");
-                      setLabRequest(r.text);
-                      setLabTarget(r.target);
-                      setFault("none");
-                    }}
-                  >
-                    Replay <Icon name="arrow" size={15} />
-                  </button>
-                </div>
-              ))}
-              {!bench?.rows.length && <p className="subtle">Run the benchmark to list the requests.</p>}
-              {!!bench?.rows.length && (
-                <p className="subtle">Showing the latest eight of {bench.rows.length} scored requests.</p>
-              )}
-            </div>
           </section>
+        ) : (
+          <Benchmark
+            meta={meta}
+            datasetKey={datasetKey}
+            setDatasetKey={(k) => {
+              setDatasetKey(k);
+              setBench(null);
+            }}
+            limit={benchLimit}
+            setLimit={setBenchLimit}
+            bench={bench}
+            onRun={runBench}
+            onStop={stopBench}
+            onReplay={(r) => {
+              setTab("Test Lab");
+              setLabRequest(r.text);
+              setLabTarget(r.target);
+              setFault("none");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
         )}
       </main>
       <footer>

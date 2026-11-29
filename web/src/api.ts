@@ -47,7 +47,7 @@ export type Scenario = {
   note: string;
 };
 
-export type Dataset = { key: string; name: string; note: string; n: number };
+export type Dataset = { key: string; name: string; note: string; n: number; path?: string };
 export type Meta = {
   products: number;
   datasets: Dataset[];
@@ -72,19 +72,27 @@ export type TagRow = Summary & { tag: string };
 export type BenchRow = {
   id: string;
   text: string;
+  word_list: string[];
   tags: string[];
   words: number;
   target: string;
+  target_title: string | null;
   final: string | null;
+  final_title: string | null;
   correct: boolean;
   wrong_commits: number;
   first_commit: number | null;
+  early_words: number;
   early_share: number;
+  oracle_share: number | null;
   searches: number;
+  wasted: number;
   score: number;
+  [extra: string]: unknown;
 };
 export type BenchJob = {
   id: string;
+  dataset: string;
   name: string;
   total: number;
   done: number;
@@ -93,6 +101,8 @@ export type BenchJob = {
   running: Summary | null;
   baseline: Summary | null;
   by_tag: TagRow[] | null;
+  baseline_by_tag: TagRow[] | null;
+  filter_accuracy: { n: number; acc: Record<string, number> } | null;
   latency: { mean_ms: number; p95_ms: number; words: number } | null;
   error: string | null;
   rows: BenchRow[];
@@ -118,8 +128,8 @@ export const getExample = () =>
   call<{ id: string; text: string; words: string[]; target: string; target_title: string | null }>(
     "/example",
   );
-export const startBench = (dataset: string) =>
-  call<{ id: string; total: number }>("/bench/start", { dataset });
+export const startBench = (dataset: string, limit?: number) =>
+  call<{ id: string; total: number }>("/bench/start", limit ? { dataset, limit } : { dataset });
 export const cancelBench = (id: string) => call<{ ok: boolean }>("/bench/cancel", { id });
 export const benchStatus = (id: string, since: number) =>
   call<BenchJob>(`/bench/status?id=${encodeURIComponent(id)}&since=${since}`);
