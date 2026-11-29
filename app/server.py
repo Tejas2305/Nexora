@@ -17,6 +17,7 @@ from aage import candidates as cand
 import evaluate
 from aage.agent import Agent
 from aage.config import AgentConfig
+from app import openapi
 from app.faults import MODES, make_tools
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +31,9 @@ MAX_JOBS = 8
 LOCK = threading.RLock()
 PAGE_PATH = HERE / "ui.html"
 WEB_DIST = HERE.parent / "web" / "dist"
+SWAGGER_DIR = HERE / "swagger"
+SWAGGER_FILES = {"swagger-ui.css": "text/css; charset=utf-8", "swagger-ui-bundle.js": "text/javascript; charset=utf-8",
+                 "favicon-32x32.png": "image/png"}
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
         ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg",
         ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8"}
@@ -400,6 +404,13 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/bench/status":
             code, payload = bench_status(parse_qs(url.query))
             return self._json(code, payload)
+        if url.path == "/openapi.json":
+            return self._json(200, openapi.spec())
+        if url.path in ("/docs", "/docs/"):
+            return self._send(200, openapi.DOCS_HTML.encode("utf-8"), "text/html; charset=utf-8")
+        if url.path.startswith("/docs/") and url.path[6:] in SWAGGER_FILES:
+            name = url.path[6:]
+            return self._send(200, (SWAGGER_DIR / name).read_bytes(), SWAGGER_FILES[name])
         if url.path == "/classic":
             return self._send(200, page(), "text/html; charset=utf-8")
         if self._static(url.path):
