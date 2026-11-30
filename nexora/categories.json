@@ -1,0 +1,284 @@
+{
+ "_note": "Category vocabulary for the parser. 'synonyms' name ONE category. 'phrases' are two-word names for one category. 'families' and 'family_phrases' name several plausible categories: they narrow the search ('soft' options) but never allow an early commit.",
+ "synonyms": {
+  "jackets": [
+   "coat",
+   "coats",
+   "overcoat",
+   "windcheater",
+   "windcheaters",
+   "windbreaker",
+   "windbreakers",
+   "bomber",
+   "bombers",
+   "parka",
+   "parkas",
+   "puffer",
+   "anorak",
+   "raincoat"
+  ],
+  "hoodies": [
+   "pullover",
+   "pullovers"
+  ],
+  "dresses": [
+   "frock",
+   "frocks",
+   "gown",
+   "gowns",
+   "sundress",
+   "sundresses"
+  ],
+  "track pants": [
+   "sweatpants",
+   "sweatpant",
+   "lowers"
+  ],
+  "kurtas": [
+   "kurtis",
+   "kurthas"
+  ],
+  "sandals": [
+   "slippers",
+   "slipper",
+   "chappal",
+   "sliders",
+   "slider",
+   "flipflop"
+  ],
+  "sneakers": [
+   "plimsolls",
+   "plimsoll"
+  ],
+  "backpacks": [
+   "haversack",
+   "bagpacks",
+   "daypacks"
+  ],
+  "caps": [
+   "hat",
+   "hats",
+   "snapback",
+   "snapbacks",
+   "beanie",
+   "beanies",
+   "topi"
+  ],
+  "headphones": [
+   "earbuds",
+   "earbud",
+   "earpods",
+   "earphones",
+   "earphone",
+   "headsets",
+   "audio"
+  ],
+  "watches": [
+   "smartwatch",
+   "smartwatches",
+   "timepiece",
+   "timepieces",
+   "wristwatches"
+  ],
+  "wallets": [
+   "billfold",
+   "billfolds",
+   "cardholder",
+   "cardholders"
+  ]
+ },
+ "phrases": {
+  "marathon shoes": "running shoes",
+  "gym shoes": "running shoes",
+  "training shoes": "running shoes",
+  "workout shoes": "running shoes",
+  "canvas shoes": "sneakers",
+  "smart watch": "watches",
+  "card holder": "wallets",
+  "ear buds": "headphones",
+  "ear phones": "headphones",
+  "audio gear": "headphones",
+  "denim jacket": "jackets",
+  "leather jacket": "jackets",
+  "winter jacket": "jackets"
+ },
+ "families": {
+  "shoes": [
+   "sneakers",
+   "running shoes",
+   "sandals"
+  ],
+  "shoe": [
+   "sneakers",
+   "running shoes",
+   "sandals"
+  ],
+  "footwear": [
+   "sneakers",
+   "running shoes",
+   "sandals"
+  ],
+  "pants": [
+   "jeans",
+   "track pants"
+  ],
+  "trousers": [
+   "jeans",
+   "track pants"
+  ],
+  "bottoms": [
+   "jeans",
+   "track pants"
+  ],
+  "outerwear": [
+   "jackets",
+   "hoodies"
+  ],
+  "sweater": [
+   "hoodies",
+   "jackets"
+  ],
+  "sweaters": [
+   "hoodies",
+   "jackets"
+  ],
+  "jumper": [
+   "hoodies",
+   "jackets"
+  ],
+  "cardigan": [
+   "hoodies",
+   "jackets"
+  ],
+  "electronics": [
+   "headphones",
+   "watches"
+  ],
+  "electronic": [
+   "headphones",
+   "watches"
+  ],
+  "gadgets": [
+   "headphones",
+   "watches"
+  ],
+  "gadget": [
+   "headphones",
+   "watches"
+  ],
+  "tech": [
+   "headphones",
+   "watches"
+  ],
+  "accessories": [
+   "caps",
+   "wallets",
+   "watches",
+   "backpacks",
+   "headphones"
+  ],
+  "accessory": [
+   "caps",
+   "wallets",
+   "watches",
+   "backpacks",
+   "headphones"
+  ],
+  "clothes": [
+   "t-shirts",
+   "shirts",
+   "hoodies",
+   "jeans",
+   "track pants",
+   "kurtas",
+   "dresses",
+   "jackets"
+  ],
+  "clothing": [
+   "t-shirts",
+   "shirts",
+   "hoodies",
+   "jeans",
+   "track pants",
+   "kurtas",
+   "dresses",
+   "jackets"
+  ],
+  "apparel": [
+   "t-shirts",
+   "shirts",
+   "hoodies",
+   "jeans",
+   "track pants",
+   "kurtas",
+   "dresses",
+   "jackets"
+  ],
+  "outfit": [
+   "t-shirts",
+   "shirts",
+   "hoodies",
+   "jeans",
+   "track pants",
+   "kurtas",
+   "dresses",
+   "jackets"
+  ],
+  "outfits": [
+   "t-shirts",
+   "shirts",
+   "hoodies",
+   "jeans",
+   "track pants",
+   "kurtas",
+   "dresses",
+   "jackets"
+  ],
+  "garment": [
+   "t-shirts",
+   "shirts",
+   "hoodies",
+   "jeans",
+   "track pants",
+   "kurtas",
+   "dresses",
+   "jackets"
+  ],
+  "garments": [
+   "t-shirts",
+   "shirts",
+   "hoodies",
+   "jeans",
+   "track pants",
+   "kurtas",
+   "dresses",
+   "jackets"
+  ]
+ },
+ "family_phrases": {
+  "winter wear": [
+   "jackets",
+   "hoodies"
+  ],
+  "something warm": [
+   "jackets",
+   "hoodies"
+  ],
+  "warm clothes": [
+   "jackets",
+   "hoodies"
+  ],
+  "ethnic wear": [
+   "kurtas",
+   "dresses"
+  ],
+  "traditional wear": [
+   "kurtas",
+   "dresses"
+  ],
+  "festive wear": [
+   "kurtas",
+   "dresses"
+  ]
+ }
+}

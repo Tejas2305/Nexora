@@ -15,3 +15,7 @@ video/voice_samples/
 video/*.mp4
 video/final/build/
 video/*.mp4
+stress/regress_*.json
+stress/new_*.jsonl
+stress/cat_results.jsonl
+stress/_old/

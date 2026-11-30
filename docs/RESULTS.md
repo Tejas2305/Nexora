@@ -92,6 +92,27 @@ Fixed: `Rs. 1,200/-` prices, "other than / apart from / besides" negations, nega
 
 Still open: 67 of the 73 pool wrong commits are corrections that arrive after the request is complete. `free_slots=True` (off) raises dev earliness to 11.5% but makes 2 wrong commits on dev, so it stays off. Per-request logs and the generator are in `stress/`.
 
+## Category understanding (generic words, synonyms, family terms)
+
+The parser now takes its category vocabulary from `nexora/categories.json`: extra names for each of the 16 categories (windcheater, frock, earbuds, billfold, timepiece, sweatpants, ...), two-word names (marathon shoes, card holder), and **families** of generic words (shoes, pants, outerwear, accessories, electronics, ethnic wear, winter wear, clothes) that narrow the search to the plausible categories ("soft" options) but never allow an early commit. Guards keep ordinary words safe ("grab", "track", "slipped", "lower than 2000", "tank top"); typo handling now covers 3-letter colours and a typo'd first word of a two-word brand.
+
+`stress/category_E.jsonl` (generator `stress/gen_category.py`) has 500 requests that use a synonym the agent was not tuned on and 500 that use a generic family word; gold is the one catalogue product that satisfies the other filters.
+
+| set | accuracy | wrong final answers | wrong commits | score |
+|---|---|---|---|---|
+| dev (300) | 1.000 -> 1.000 | 0 -> 0 | 0 -> 0 | 46.0 -> 46.0 |
+| holdout A (1,230) | 0.389 -> 0.389 | 752 -> 752 | 12 -> 12 | 14.6 -> 14.6 |
+| holdout B (1,476) | 0.388 -> 0.388 | 903 -> 903 | 33 -> 33 | 13.5 -> 13.5 |
+| unseen cues C (360) | 0.617 -> 0.617 | 138 -> 138 | 2 -> 2 | 24.5 -> 24.5 |
+| fresh D (720) | 0.536 -> 0.536 | 334 -> 334 | 1 -> 1 | 22.9 -> 23.1 |
+| adversarial (120) | 1.000 -> 1.000 | 0 -> 0 | 2 -> 2 | 42.6 -> 42.6 |
+| hand-authored (500) | 1.000 -> 1.000 | 0 -> 0 | 0 -> 0 | 43.8 -> 43.8 |
+| stress pool (2,000) | 0.994 -> 0.995 | 13 -> 10 | 73 -> 73 | 40.5 -> 40.5 |
+| hardest 500 | 0.974 -> 0.980 | 13 -> 10 | 73 -> 73 | 28.2 -> 28.4 |
+| category set (1,000) | 0.944 -> 1.000 | 56 -> 0 | 0 -> 0 | 40.9 -> 42.8 |
+
+Command: `python stress/regress.py save before` (old code) and `python stress/regress.py compare before` (new code). Holdout A, B, C and D include requests whose target is not unique, so their accuracy is low for both runs; compare the two columns, not the absolute value.
+
 ## Robustness by request type (dev)
 
 The brief scores corrections and late constraints separately. Official dev set, `python3 evaluate.py --agent agent.py`:

@@ -1,5 +1,6 @@
 import csv
 import difflib
+import json
 import re
 from pathlib import Path
 
@@ -84,17 +85,22 @@ COLOUR_SYN = {
     "nila": "blue", "safed": "white", "hara": "green", "hari": "green", "peela": "yellow", "pila": "yellow",
     "sunehri": "gold", "chandi": "silver", "chaandi": "silver", "grey": "grey", "tanned": "tan",
     "khaki": "beige", "cream": "beige", "offwhite": "white",
-    "blk": "black", "wht": "white", "gry": "grey", "nvy": "navy", "grn": "green", "mrn": "maroon", "brn": "brown",
+    "blk": "black", "gld": "gold", "slv": "silver", "slvr": "silver", "wht": "white", "gry": "grey", "nvy": "navy", "grn": "green", "mrn": "maroon", "brn": "brown",
     "ylw": "yellow", "pnk": "pink", "bge": "beige", "olv": "olive",
 }
 EXTENDERS = {"navy": {"blue"}, "olive": {"green"}}
 BRAND_HEADS = {"kesar"}
-# Generic nouns that do not name one category. They narrow the search to a family of categories ("soft" options),
-# but the agent still never commits early on them, because a wrong guess costs far more than a late answer.
-FOOTWEAR = ("sneakers", "running shoes", "sandals")
-BOTTOMS = ("jeans", "track pants")
-AMBIGUOUS_OPTIONS = {"shoes": FOOTWEAR, "shoe": FOOTWEAR, "footwear": FOOTWEAR,
-                     "pants": BOTTOMS, "trousers": BOTTOMS, "bottoms": BOTTOMS}
+# Category vocabulary lives in categories.json: extra single-word and two-word names for one category, and "families"
+# of generic words ("shoes", "outerwear", "accessories") that name several plausible categories. A family narrows the
+# search ("soft" options) but never allows an early commit, because a wrong guess costs far more than a late answer.
+_DATA = json.load(open(Path(__file__).with_name("categories.json"), encoding="utf-8"))
+for _cat, _words in _DATA["synonyms"].items():
+    for _w in _words:
+        CATEGORY_SINGLE.setdefault(_w, _cat)
+for _phrase, _cat in _DATA["phrases"].items():
+    CATEGORY_PHRASES.setdefault(tuple(_phrase.split()), _cat)
+AMBIGUOUS_OPTIONS = {w: tuple(c) for w, c in _DATA["families"].items()}
+FAMILY_PHRASES = {tuple(p.split()): tuple(c) for p, c in _DATA["family_phrases"].items()}
 
 
 UNION_WORDS = {"or", "and", "ya", "yaa", "aur", "phir", "fir", "also", "plus", "&", "/", "along", "with", "as",
@@ -132,7 +138,7 @@ def _osa(a, b, limit):
     return prev[-1] if prev[-1] <= limit else None
 
 
-NOT_VOCAB = {"good", "hold", "cold", "told", "bold", "gone", "pick", "pins", "blur", "wavy", "nasty", "lime",
+NOT_VOCAB = {"grab", "track", "slipped", "topic", "topics", "coast", "coasts", "good", "hold", "cold", "told", "bold", "gone", "pick", "pins", "blur", "wavy", "nasty", "lime",
              "shut", "short", "shirt", "hood", "wood", "mean", "meant", "kids", "kind", "bags", "tags", "kurt",
              "dress", "pants", "wants", "watch", "walk", "calls", "cats", "bats", "hats", "pack", "back", "rack",
              "slide", "jack", "jacks", "phone", "shoe", "shoes", "shop", "want", "went", "send", "bring", "grew",
@@ -142,7 +148,14 @@ NOT_VOCAB = {"good", "hold", "cold", "told", "bold", "gone", "pick", "pins", "bl
 
 def _fuzzy_edit(t, lex):
     """One-typo match (missing, extra, wrong or swapped letter) against the catalogue's own words."""
-    if t in NOT_VOCAB or t in CORRECTION_CUES or t in STOP_FUZZY or len(t) < 4 or t in lex.stop_extra:
+    if t in NOT_VOCAB or t in CORRECTION_CUES or t in STOP_FUZZY or len(t) < 3 or t in lex.stop_extra:
+        return None
+    if len(t) <= 4:
+        for v in lex.colours:
+            if len(v) == 3 and t != v and t.isalpha() and ((len(t) == 3 and t[0] == v[0] and t[2] == v[2])
+                                                           or (len(t) == 4 and any(t == v[:k + 1] + v[k:] for k in range(3)))):
+                return ("colour", lex.colour_map[v])
+    if len(t) < 4:
         return None
     best = None
     for slot, pool, conv, minlen in (("brand", lex.brand_single, lambda v: lex.brand_display[v], 5),
@@ -273,6 +286,7 @@ class Lexicon:
         for c in self.categories:
             self.cat_single.setdefault(c, c)
         self.cat_phrases = {k: v for k, v in CATEGORY_PHRASES.items() if v is None or v in self.categories}
+        self.family_phrases = {k: tuple(c for c in v if c in self.categories) for k, v in FAMILY_PHRASES.items()}
         self.colour_map = {c: c for c in self.colours}
         self.colour_map.update({k: v for k, v in COLOUR_SYN.items() if v in self.colours})
         self.brand_display = {}
@@ -508,11 +522,24 @@ def parse(words, lex):
             put("brand", lex.brand_display[lex.brand_multi[(t, low[i + 1])]], i)
             i += 2
             continue
+        if i + 1 < n and t not in lex.brand_single and len(t) >= 4:
+            hit = next((b for (head, tail), b in lex.brand_multi.items()
+                        if low[i + 1] == tail and t[0] == head[0] and _osa(t, head, 1) is not None), None)
+            if hit:
+                put("brand", lex.brand_display[hit], i)
+                i += 2
+                continue
         if t in lex.brand_single:
             put("brand", lex.brand_display[t], i)
             i += 1
             continue
 
+        if (i + 1 < n and (t, low[i + 1]) in lex.family_phrases and not st.category and not st.category_options
+                and len(lex.family_phrases[(t, low[i + 1])]) > 1 and not negated(i)):
+            st.category_options, st.soft_options, st.cat_end = list(lex.family_phrases[(t, low[i + 1])]), True, i + 1
+            st.last_set = ("category", i)
+            i += 2
+            continue
         if i + 1 < n and (t, low[i + 1]) in lex.cat_phrases:
             v = lex.cat_phrases[(t, low[i + 1])]
             if v:
@@ -668,7 +695,7 @@ def parse(words, lex):
                 continue
             i = j
             continue
-        if len(t) >= 4 and t.isalpha() and t not in STOP_FUZZY:
+        if len(t) >= 3 and t.isalpha() and t not in STOP_FUZZY:
             m = _fuzzy(t, lex)
             if m:
                 slot, value = m
