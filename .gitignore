@@ -30,3 +30,10 @@ video/clips_prev/
 video/clips_before_rerecord/
 video/*.log
 comparison/
+video/
+docs/
+reports/
+idea.jpeg
+demo.mp4
+stress/regress_*.json
+stress/px_heldout.jsonl
