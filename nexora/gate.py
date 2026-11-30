@@ -5,9 +5,13 @@ SLOTS = ("category", "colour", "brand", "size", "max_price")
 KINDS = ("cue", "event", "connector", "starter", "unknown", "clean")
 
 
-def moment_features(commit, st, kind, raw_end, fast, ambiguous, n):
+def moment_features(commit, st, kind, raw_end, fast, ambiguous, n, deduced=False):
     slots = st.filters()
     f = {"n_slots": float(len(slots))}
+    f["deduced"] = 1.0 if deduced else 0.0
+    f["late"] = 1.0 if commit.late_idx is not None and (n - 1 - commit.late_idx) <= 6 else 0.0
+    f["budget"] = 1.0 if st.max_price is not None else 0.0
+    f["corrected"] = float(min(sum(st.touched.values()), 2))
     for s in SLOTS:
         f["has_" + s] = 1.0 if s in slots else 0.0
     last = st.last_set[0] if st.last_set else "none"
@@ -58,6 +62,42 @@ class RuleGate:
         if f["ambiguous"]:
             return "ambiguous"
         return "lag"
+
+
+def situation_key(f):
+    """A few readable facts about this moment, joined into one string (the cell of the situation table)."""
+    return "/".join([
+        "deduced" if f["deduced"] else "complete",
+        "budget heard" if f["budget"] else "no budget",
+        f"corrected {int(f['corrected'])}",
+        "cue hold" if f["hold_left"] > 0 else "no hold",
+        "cue word" if f["kind_cue"] else "value word" if f["kind_event"] else "other word",
+        "after price" if f["last_max_price"] else "after slot",
+        "late" if f["late"] else "first pass",
+        "punctuated" if (f["comma"] or f["period"]) else "flowing",
+        f"clean {int(min(f['clean_words'], 2))}",
+    ])
+
+
+class TableGate:
+    """Our rule gate first. Where it says wait, a situation table learned from other data may say the moment is safe.
+
+    The table can only ever commit earlier, never later, and never on a generic noun like "shoes" (ambiguous)."""
+    threshold = 0.5
+
+    def __init__(self, table, base=None):
+        self.table = table
+        self.base = base or RuleGate()
+
+    def probability(self, f):
+        if self.base.probability(f) >= 0.5:
+            return 1.0
+        if f["ambiguous"]:
+            return 0.0
+        return 1.0 if self.table.get(situation_key(f)) else 0.0
+
+    def reason(self, f):
+        return self.base.reason(f)
 
 
 class LogisticGate:

@@ -49,7 +49,7 @@ class ReplayMatchesTheAgent(unittest.TestCase):
     def test_rule_gate_replay_equals_a_real_run(self):
         reqs = dev_requests(40)
         tools = evaluate.Tools()
-        live = agent_mod.Agent(tools)
+        live = agent_mod.Agent(tools, situation_table=False)          # the replay below is of the rule gate alone
         recorder = []
         recording = agent_mod.Agent(evaluate.Tools(), policy=G.Never(), recorder=recorder)
         for req in reqs:

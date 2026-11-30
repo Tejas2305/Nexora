@@ -4,6 +4,7 @@
     python stress/regress.py compare before  # run everything, print the change against that file
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -19,7 +20,8 @@ SETS = {"dev": "dev.jsonl", "A": "holdout/data/diag_A.jsonl", "B": "holdout/data
 
 
 def load(p):
-    return [json.loads(line) for line in open(ROOT / p, encoding="utf-8") if line.strip()]
+    rows = [json.loads(line) for line in open(ROOT / p, encoding="utf-8") if line.strip()]
+    return [r for r in rows if r.get("target")]          # unique-target requests only, as in docs/RESULTS.md
 
 
 def run_all():
@@ -28,7 +30,7 @@ def run_all():
         if not (ROOT / p).exists():
             continue
         reqs = load(p)
-        res, _ = ev.run(Agent, reqs)
+        res, _ = ev.run(lambda tools: Agent(tools, **json.loads(os.environ.get("NEXORA_OVERRIDES", "{}"))), reqs)
         s = ev.summarise(res)
         out[name] = {"n": s["requests"], "accuracy": round(s["accuracy"], 4), "wrong": s["wrong_commits"], "early": round(100 * s["early_share"], 2),
                      "score": round(s["score"], 2), "wrong_final": sum(1 for r in res if not r["correct"])}

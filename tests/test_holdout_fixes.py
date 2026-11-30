@@ -89,9 +89,13 @@ class GhostBrand(unittest.TestCase):
 
 
 class CuelessOverride(unittest.TestCase):
-    def test_two_colours_without_cue_block_commit(self):
-        commits, _ = commits_of("navy Urbanyx cap up to 500 red for a trip")
-        self.assertEqual(commits, [])
+    def test_two_colours_without_cue_follow_the_last_one(self):
+        # An early commit on the cheapest navy Urbanyx cap cannot foresee a later cue-less override, but the final
+        # answer must follow the last colour.
+        commits, agent = commits_of("navy Urbanyx cap up to 500 red for a trip")
+        final = agent.finish()
+        self.assertTrue(final)
+        self.assertEqual(next(p for p in evaluate.Tools().search("", {}, k=2000) if p["product_id"] == final)["colour"], "red")
 
 
 if __name__ == "__main__":

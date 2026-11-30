@@ -1,5 +1,7 @@
+import json
 import sys
 from collections import Counter
+from pathlib import Path
 from dataclasses import replace
 
 from . import candidates as cand
@@ -11,6 +13,16 @@ from .rezolve import RezolveSearch
 from .word_parser import Parser
 
 _announced = set()
+SITUATIONS = Path(__file__).with_name("situations.json")
+
+
+def default_gate(cfg):
+    """The rule gate, plus the learned situation table when one has been built and is switched on."""
+    if cfg.situation_table and SITUATIONS.exists():
+        data = json.loads(SITUATIONS.read_text(encoding="utf-8"))
+        return gate.TableGate({k: bool(v["safe"]) for k, v in data["table"].items()})
+    return gate.RuleGate()
+
 RELAXATION_ORDER = ("max_price", "size", "brand", "colour", "category")
 MAX_FINISH_SEARCHES = 2 + len(RELAXATION_ORDER)
 
@@ -26,7 +38,7 @@ class Agent:
         self.parser = Parser(self.cfg)
         self.lex = self.parser.lex
         self.cache = CandidateCache(tools, RezolveSearch.from_env(tools), self.cfg, self.metrics)
-        self.commit = CommitPolicy(self.cfg, policy or gate.RuleGate(), recorder)
+        self.commit = CommitPolicy(self.cfg, policy or default_gate(self.cfg), recorder)
         self.start("init")
         self._announce()
 
@@ -146,7 +158,7 @@ class Agent:
         if excluded:
             out["excluded"] = {k: sorted(v) for k, v in excluded.items()}
         free = self._free_hits(obs)
-        self.commit.update("clean" if free else obs.kind, obs.raw_end, obs.index)
+        self.commit.update("clean" if free else obs.kind, obs.raw_end, obs.index, word)
 
         if st.pending and not free:
             self.commit.blocked()
@@ -165,12 +177,17 @@ class Agent:
         out["predicted"] = cand.predicted(explicit, hits)
         out["candidates"] = len(hits)
         out["complete"] = self.cache.complete
+        if self.cfg.deduce_cheapest and len(hits) > 1 and self.cache.complete and not st.min_price:
+            pick = cand.cheapest_of_kind(hits)
+            if pick is not None:                      # only a price ceiling can still separate them, and that keeps the cheapest
+                out["deduced"] = True
+                hits = [pick]
         if len(hits) != 1 or not self.cache.complete:
             self.commit.lost_uniqueness()
             return self._why(out, "not_unique" if self.cache.complete else "incomplete_results")
         pid = hits[0]["product_id"]
         self.commit.saw_unique(pid, n)
-        committed, prob, reason = self.commit.decide(pid, obs, n, self.parser.ambiguous(st))
+        committed, prob, reason = self.commit.decide(pid, obs, n, self.parser.ambiguous(st), bool(out.get("deduced")))
         out["confidence"] = round(prob, 3) if reason not in ("already_committed", "conflict", "unknown_entity") else 0.0
         if not committed:
             return self._why(out, reason)

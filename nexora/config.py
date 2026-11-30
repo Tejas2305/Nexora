@@ -15,6 +15,8 @@ class AgentConfig:
     ambiguity_gate: bool = True
     strict_clean: bool = True
     cue_lexicon: bool = True
+    deduce_cheapest: bool = True
+    situation_table: bool = True
     free_slots: bool = False
 
 

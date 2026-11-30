@@ -43,6 +43,23 @@ def apply_exclusions(hits, excluded):
     return [p for p in hits if all(norm_text(p.get(slot)) not in vals for slot, vals in banned.items())]
 
 
+def cheapest_of_kind(hits):
+    """The one product the shopper must mean when every candidate is alike in category, colour, size and brand.
+
+    Nothing the shopper can still say separates such products except a price ceiling, and a ceiling keeps the cheaper
+    ones, so a single remaining target is always the cheapest. Returns None when the candidates differ in any of those
+    four things, or when the two cheapest cost the same."""
+    if len(hits) < 2:
+        return None
+    kind = {(norm_text(p.get("category")), norm_text(p.get("colour")), norm_text(p.get("brand")), norm_size(p.get("size")).lower()) for p in hits}
+    if len(kind) != 1:
+        return None
+    priced = sorted((parse_price(p.get("price")), i) for i, p in enumerate(hits) if parse_price(p.get("price")) is not None)
+    if len(priced) != len(hits) or priced[0][0] == priced[1][0]:
+        return None
+    return hits[priced[0][1]]
+
+
 def within_options(hits, options):
     """Keep only products in one of the categories the shopper offered ("jeans or track pants")."""
     if not options or hits is None:
