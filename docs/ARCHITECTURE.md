@@ -8,7 +8,7 @@
 |---|---|---|
 | Parser | `nexora/nlu.py`, `word_parser.py`, `wordlists.json` | Splits joined tokens (`size-9`, `rs2500`, `Loomsy's`), then re-parses all words so far. English and Hinglish numbers, synonyms with one-typo matching, last mention wins, negations ("not black", "other than grey"), "A or B" categories, "cap" as a price limit or a hat. |
 | Candidates | `nexora/candidates.py` | One search once two filters are known, then narrows in memory. Counts every search and error. Failed or truncated results are never trusted. |
-| Policy | `nexora/policy.py`, `gate.py` | Commits only on exactly one product in a complete list, no number or word still being said, no active correction cue, and a known harmless latest word. Unknown words wait. |
+| Policy | `nexora/policy.py`, `gate.py` | Commits only on exactly one product in a complete list, no number or word still being said, no active correction cue, and a known harmless latest word. Unknown words wait. Candidates alike in category, colour, size and brand count as one (the cheapest: only a price ceiling can still separate them), and a small table learned from other data (dev held out) may call a moment safe sooner, never later. |
 | Agent | `nexora/agent.py`, `config.py` | `observe(word)` and `finish()`. All settings live in `AgentConfig`, including the search budget `max_searches` (6). |
 | Server | `app/server.py`, `openapi.py` | JSON API (`/run`, `/session/*`, `/bench/*`), Swagger UI at `/docs`, and the React storefront in `web/`. |
 

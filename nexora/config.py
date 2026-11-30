@@ -17,6 +17,8 @@ class AgentConfig:
     cue_lexicon: bool = True
     deduce_cheapest: bool = True
     situation_table: bool = True
+    pool_by_category: bool = True
+    pool_limit: int = 250
     free_slots: bool = False
 
 

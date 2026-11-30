@@ -15,6 +15,30 @@ Every number below was produced by a command listed in the claims audit at the e
 8. **Not verified:** Python 3.9 (grammar-checked only; the tests passed earlier on 3.10, 3.12 and 3.15 and were re-run on 3.11 only). The web app was driven in headless Chrome (typing, replay, benchmark, scenario checks, the Opera notice) but the microphone itself was not tested.
 9. **The hand-authored set is no longer held out.** Its remaining failure, hw-0181, was fixed after someone saw it in the Test Lab (see that section). Its 1.000 accuracy is a regression check, not a forecast.
 
+## Update: cheapest-of-its-kind deduction and a learned situation table
+
+A competing agent's published design (PredictX) suggested two ideas that our rules did not have. We added both **next to** our strict gate instead of replacing it, and measured each against every set.
+
+1. **Deduction.** If every remaining candidate is alike in category, colour, size and brand, nothing the shopper can still say separates them except a price ceiling, and a ceiling keeps the cheaper ones, so the cheapest is the answer. It is switched off when a lower price bound is heard and when two products tie on price. It relies on the task's guarantee that exactly one product fits.
+2. **Situation table** (`nexora/situations.json`, built by `scripts/build_situations.py`). Our rule gate stays in charge. Where it says "wait" but one product is left, the table may call the moment safe. It is learned from our own held-out sets with **dev left out**, accepts a situation only when it has no or very few wrong commits with enough samples (the three accepted: after a correction has already been resolved, and a value that follows an afterthought opener such as "oh, and ..."), can only commit earlier, and never on a generic noun like "shoes". Leave-one-set-out checks (train on the other sets, score the held one) improve every set with 0 wrong commits.
+3. **One pool per category** (else brand, else colour), narrowed locally: 1.01 searches per request instead of 1.06.
+
+| set (unique-target requests) | score before -> after | wrong commits before -> after |
+|---|---|---|
+| dev (300) | 46.0 -> **47.5** | 0 -> 0 |
+| holdout A / B / C / D | 44.1 / 44.4 / 42.0 / 43.4 -> 44.7 / 44.9 / 43.1 / 43.9 | 0 -> 0 on each |
+| adversarial correction set (120) | 42.6 -> 46.2 | 2 -> 2 |
+| hand-authored (500) | 43.8 -> 44.8 | 0 -> 0 |
+| category set (1,000) | 42.8 -> 43.1 | 0 -> 0 |
+| stress pool (2,000) | 40.5 -> 41.5 | 73 -> 85 |
+| hardest 500 | 28.4 -> 29.3 | 73 -> 77 |
+
+Dev by type: Hinglish 48.5, plain 47.9, corrections 46.9, late constraints 46.9; 0 wrong commits in 251. The stress pool and the hardest 500 are deliberately adversarial (double corrections, corrections after the request is complete): their score rises but wrong commits go up, because "a shopper who has corrected once does not do it again" does not hold there. That assumption holds in dev and in our dev-style sets, which is why those sets stay at 0.
+
+What we did **not** copy: fitting the commit table on dev (a table fitted on dev scores higher on dev and is not a forecast), and a looser table that commits in three more situations. On dev held out that looser table scored 49.1 but with 5 wrong commits against 0, which works against the task's target of zero. Splitting situations by which slot was just completed found "after colour" cells with 0 wrong commits in our sets but 4 on dev, so it was dropped. Commands: `python stress/regress.py compare uniq_off`, `python scripts/build_situations.py --loso --train A,B,C,D,HW,category --late_extra ADV,pool2000 --tau 0.02 --zero_n 100 --late_tau 0.05`.
+
+The tables further down describe the previous agent and have not been re-run.
+
 ## Headline: official dev set
 
 | | score | accuracy | wrong commits | earliness | searches per request |

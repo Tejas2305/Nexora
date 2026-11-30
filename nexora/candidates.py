@@ -120,8 +120,25 @@ class CandidateCache:
             self.failed = True
             return []
 
+    def pool_filters(self, filters):
+        """What to fetch: one pool per category (else per brand, else per colour), narrowed locally.
+
+        A later colour, size, brand or price change then never needs another search; only a change of category does."""
+        if not self.cfg.pool_by_category:
+            return filters
+        if "category" in filters:
+            return {"category": filters["category"]}
+        for slot in ("brand", "colour"):                     # the steadiest slot we have; every pool is smaller than pool_limit
+            if slot in filters:
+                return {slot: filters[slot]}
+        return None
+
     def fetch(self, filters):
-        hits = self.search(filters)
+        pooled = filters
+        limit = self.cfg.candidate_limit
+        if self.cfg.pool_by_category and len(filters) == 1 and set(filters) <= {"category", "brand", "colour"}:
+            limit = self.cfg.pool_limit
+        hits = self.search(filters, k=limit)
         if self.failed:
             self.filters = self.key = self.hits = None
             self.complete = False
@@ -129,7 +146,7 @@ class CandidateCache:
         self.filters = dict(filters)
         self.key = tuple(sorted(filters.items()))
         self.hits = hits
-        self.complete = len(hits) < self.cfg.candidate_limit and not getattr(hits, "has_more", False)
+        self.complete = len(hits) < limit and not getattr(hits, "has_more", False)
         return hits
 
     def candidates(self, filters, excluded=None, force=False):
@@ -145,7 +162,11 @@ class CandidateCache:
         else:
             if self.searches_run >= self.cfg.max_searches and not force:
                 return None
-            hits = self.fetch(filters)
+            pool = self.pool_filters(filters)
+            if pool is None and not force:
+                return None                                  # too early: nothing worth fetching yet
+            hits = self.fetch(pool if pool is not None else filters)
+            hits = [p for p in hits if matches(p, filters)]
         if excluded and not (self.complete or key != self.key):
             return None
         return apply_exclusions(hits, excluded)
