@@ -2,7 +2,7 @@
 
 A shopping agent that reads a request one word at a time, searches early, and commits to a product only when it is safe to. Python standard library only, no model in the loop.
 
-**Result:** official dev score **47.5** (95% bootstrap 46.7 to 48.5) against the organisers' baseline of 20.0, accuracy 1.000, 0 wrong commits in 251. It commits 1.75 words (12.6% of the request) before the end on average, against a best possible 16.3%, with 1.01 searches per request. It combines our strict rule gate with a cheapest-of-its-kind deduction and a situation table learned from other data (dev held out): see [docs/RESULTS.md](docs/RESULTS.md). On 500 hand-authored requests (one author, not collected from other people) it scores 43.8 against the baseline's 34.3, but that set was used to find bugs, so treat it as a regression check, not a forecast. Dev is 300 requests and the hidden set will use wording dev does not contain, so read the limits first: [docs/RESULTS.md](docs/RESULTS.md).
+**Result:** official dev score **47.3** (95% bootstrap 46.4 to 48.2) against the organisers' baseline of 20.0, accuracy 1.000, 0 wrong commits in 236. It commits 1.67 words (12.2% of the request) before the end on average, against a best possible 16.3%, with 1.01 searches per request. It combines our strict rule gate with a cheapest-of-its-kind deduction and a situation table learned from other data (dev held out): see [docs/RESULTS.md](docs/RESULTS.md). On 500 hand-authored requests (one author, not collected from other people) it scores 43.8 against the baseline's 34.3, but that set was used to find bugs, so treat it as a regression check, not a forecast. Dev is 300 requests and the hidden set will use wording dev does not contain, so read the limits first: [docs/RESULTS.md](docs/RESULTS.md).
 
 ## Submission documents
 
@@ -55,7 +55,7 @@ After changing the UI run `cd web && npm install && npm run build`, or `npm run 
 
 | Criterion (points) | Where the evidence is |
 |---|---|
-| Benchmark performance (25) | Dev 47.5 against 20.0; `results_dev.jsonl`; the Benchmark tab; [docs/RESULTS.md](docs/RESULTS.md) |
+| Benchmark performance (25) | Dev 47.3 against 20.0; `results_dev.jsonl`; the Benchmark tab; [docs/RESULTS.md](docs/RESULTS.md) |
 | Technical depth (20) | This repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); 163 tests; behaviour fingerprints over eight sets |
 | Robustness (15) | Dev by type: corrections 55, late constraints 50, code-mixed 25, all accuracy 1.000 with 0 wrong commits; adversarial and unseen-cue sets in RESULTS.md |
 | Innovation (15) | Break-even commit threshold from the scorer's constants; strict clean-word gate; the kept negative result on learned gates |

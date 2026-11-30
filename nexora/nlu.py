@@ -691,6 +691,9 @@ def parse(words, lex):
             if size_before or size_after or bare_fix or bare_size:
                 if str(val) in lex.sizes:
                     put("size", str(val), i)
+                    if is_word and j >= n and val % 10 == 0 and 20 <= val < 100:
+                        st.pending = True                       # "thirty" may still become "thirty two"
+                        st.pending_why = "number-extending"
                 i = j
                 continue
             i = j

@@ -84,6 +84,7 @@ if __name__ == "__main__":
     ap.add_argument("--loso", action="store_true")
     ap.add_argument("--late_extra", default="", help="extra sets used ONLY for situations that follow an afterthought opener (late)")
     ap.add_argument("--late_tau", type=float, default=0.04)
+    ap.add_argument("--keep", default="", help="regex: only situations whose key matches can be safe (use it to allow only situations with a clear logic)")
     ap.add_argument("--eval", default="dev")
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args()
@@ -96,6 +97,10 @@ if __name__ == "__main__":
         late = [r for r in rows + extra if r[0] != held and "/late/" in r[1]]
         table = build(main, a.tau, a.nmin, a.zero_n)
         table.update(build(late, a.late_tau, a.nmin))
+        if a.keep:
+            import re
+            for k, v in table.items():
+                v["safe"] = bool(v["safe"] and re.search(a.keep, k))
         return table
     print(f"{len(rows)} samples from {names}")
     if a.loso:
@@ -112,5 +117,5 @@ if __name__ == "__main__":
                 print(f"  SAFE {k:80} n={v['n']:4} wrong={v['wrong']:3} upper={v['upper']}")
         show(score(table, a.eval.split(",")))
         if a.write:
-            (ROOT / "nexora" / "situations.json").write_text(json.dumps({"meta": {"train": names, "tau": a.tau, "n_min": a.nmin, "zero_n": a.zero_n, "late_extra": a.late_extra, "late_tau": a.late_tau, "dev_used": "dev" in names}, "table": table}, indent=1), encoding="utf-8")
+            (ROOT / "nexora" / "situations.json").write_text(json.dumps({"meta": {"train": names, "tau": a.tau, "n_min": a.nmin, "zero_n": a.zero_n, "late_extra": a.late_extra, "late_tau": a.late_tau, "keep": a.keep, "dev_used": "dev" in names}, "table": table}, indent=1), encoding="utf-8")
             print("wrote nexora/situations.json")
