@@ -1,5 +1,7 @@
 # nexora: anticipatory commerce agent (AgentX Challenge 1)
 
+GitHub: https://github.com/Tejas2305/Nexora
+
 A shopping agent that reads a request one word at a time, searches early, and commits to a product only when it is safe to. Python standard library only, no model in the loop.
 
 **Result:** official dev score **47.3** (95% bootstrap 46.4 to 48.2) against the organisers' baseline of 20.0, accuracy 1.000, 0 wrong commits in 236. It commits 1.67 words (12.2% of the request) before the end on average, against a best possible 16.3%, with 1.01 searches per request. It combines our strict rule gate with a cheapest-of-its-kind deduction and a situation table learned from other data (dev held out): see [docs/RESULTS.md](docs/RESULTS.md). On 500 hand-authored requests (one author, not collected from other people) it scores 43.8 against the baseline's 34.3, but that set was used to find bugs, so treat it as a regression check, not a forecast. Dev is 300 requests and the hidden set will use wording dev does not contain, so read the limits first: [docs/RESULTS.md](docs/RESULTS.md).
@@ -8,11 +10,12 @@ A shopping agent that reads a request one word at a time, searches early, and co
 
 | Deliverable | File |
 |---|---|
-| Abstract (485 words, limit 500) | [docs/abstract.md](docs/abstract.md), PDF: [docs/pdf/Abstract.pdf](docs/pdf/Abstract.pdf) |
+| Abstract (491 words, limit 500) | [docs/abstract.md](docs/abstract.md), PDF: [docs/pdf/Abstract.pdf](docs/pdf/Abstract.pdf) |
+| Abstract with architecture diagram and results table (491 words) | [docs/abstract_architecture.md](docs/abstract_architecture.md), PDF: [docs/pdf/Abstract_with_Architecture.pdf](docs/pdf/Abstract_with_Architecture.pdf) |
 | One-page architecture note | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), PDF: [docs/pdf/Architecture_Note.pdf](docs/pdf/Architecture_Note.pdf) |
 | Three-minute demo video script | [docs/video_script.md](docs/video_script.md) |
 | Demo film (2 min) | `video/Nexora_Demo.mp4`; rebuild with `python video/record_site.py` then `python video/build_video.py` (needs Chrome, ffmpeg, `pip install playwright edge-tts numpy`); your own voice-over goes in `video/voice/<scene>.mp3` |
-| Outputs on the public dev set | `results_dev.jsonl` (made by `python3 evaluate.py --agent agent.py --log results_dev.jsonl`) |
+| Outputs on the public dev set | [results/dev_output.txt](results/dev_output.txt): readable one-glance proof (scorer summary plus one line per request); raw log `results_dev.jsonl` (made by `python3 evaluate.py --agent agent.py --log results_dev.jsonl`); rebuild the text with `python3 scripts/make_dev_output.py` |
 | Every number, with the command that produced it | [docs/RESULTS.md](docs/RESULTS.md) |
 
 ## How it works
@@ -32,6 +35,27 @@ python3 -m app.server 8001                                     # same, on anothe
 python3 app/demo.py                                            # four scenarios, word by word, in the terminal
 python3 app/demo.py --fast --scenario held_correction
 ```
+
+### Check it on larger test sets
+
+Every command scores with the official `evaluate.py`, so numbers match the organisers' scorer. Add `--no-baseline` to skip the baseline run, `--limit N` to score the first N requests.
+
+```bash
+# any request file: one JSON per line with id, words, filters, target, earliest, tags
+python3 evaluate.py --agent agent.py --data stress/pool_2000.jsonl     # 2,000 hard requests
+python3 evaluate.py --agent agent.py --data stress/hard_500.jsonl      # the 500 worst for this agent
+python3 evaluate.py --agent agent.py --data stress/category_E.jsonl    # product named by category words
+python3 evaluate.py --agent agent.py --data your_requests.jsonl        # the organisers' hidden set, same format as dev.jsonl
+
+# all our sets in one table (dev, holdouts A-D, adversarial, hand-authored, category, 2,000 pool, hardest 500)
+python3 stress/regress.py save mytag
+python3 stress/regress.py compare mytag     # after a change: score and wrong commits, before against after
+
+# make a fresh stress set with a new seed, then score it
+python3 stress/gen_stress.py 3000           # N requests (overwrites stress/pool_2000.jsonl, so copy it first)
+```
+
+A different search budget, without editing code: `python3 -c "import evaluate as e, json; from nexora.agent import Agent; r=[json.loads(l) for l in open('dev.jsonl')]; print(e.summarise(e.run(lambda t: Agent(t, max_searches=1), r)[0]))"`.
 
 `results_dev.jsonl` is the `--log` deliverable: one line per dev request produced by the first command.
 

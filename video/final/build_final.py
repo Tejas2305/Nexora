@@ -58,19 +58,38 @@ def S(name, kind, **kw):
     return dict(name=name, kind=kind, lines=[], caps=[], hl=[], sfx=[], tags={}, **kw)
 
 
+# Clip timings were measured on the recordings. The app now answers faster, so the Shop clip is re-mapped piece by piece
+# (old time -> new time); the Test Lab clips are shifted by how much later or earlier their "action start" mark landed.
+REF_ACT = {"lab_clean": 2.7, "lab_corr": 2.6, "lab_hin": 2.7, "lab_fail": 2.7}
+ANCH = [(0.0, -2.0), (6.0, 4.0), (7.2, 5.2), (9.2, 7.2), (11.2, 8.2), (14.2, 11.2), (18.2, 14.2), (30.0, 26.0)]
+
+
+def adj(c):
+    for (a0, b0), (a1, b1) in zip(ANCH, ANCH[1:]):
+        if a0 <= c <= a1:
+            return b0 + (c - a0) / (a1 - a0) * (b1 - b0)
+    return c - 4.0
+
+
+def lab_shift(name, m):
+    marks = json.loads((CLIPS / "marks.json").read_text(encoding="utf-8"))
+    d = marks[name]["act"] - REF_ACT[name]
+    m2 = [(t, c + d) for t, c in m]
+    return m2, (lambda c: inv(m2, c + d)), d
+
+
 def build_scenes():
     sc = []
     # 1 -- hook ---------------------------------------------------------------------------------------------
     s = S("hook", "hook")
     s["lines"] = [dict(text="Every shopping search starts with a finished sentence.", at=0.7),
-                  dict(text="But what if the search could begin before the sentence ends?", tag="q", gap=0.5)]
+                  dict(text="But what if the search could begin before the sentence ends?", tag="q", gap=0.4)]
     s["sfx"] = [(0.9 + i * 0.2, "click") for i in range(0, 18)]
     sc.append(s)
     # 2 -- problem ------------------------------------------------------------------------------------------
     s = S("problem", "problem")
     s["lines"] = [dict(text="A typical assistant waits for the whole request, then searches.", at=0.5),
-                  dict(text="But intent builds word by word.", gap=0.3),
-                  dict(text="After one word, seventy four products are left.", tag="n74", gap=0.35),
+                  dict(text="After one word, seventy four products are left.", tag="n74", gap=0.5),
                   dict(text="After three, seventeen.", tag="n17", gap=0.35),
                   dict(text="After five, just four.", tag="n4", gap=0.35)]
     s["sfx"] = [(1.3 + i * 0.5, "click") for i in range(8)]
@@ -80,16 +99,16 @@ def build_scenes():
     s["lines"] = [dict(text="This is Nexora. Commerce that thinks ahead.", at=1.2)]
     sc.append(s)
     # 4 -- shop: the real storefront, one shopper ------------------------------------------------------------
-    m = [(0, 5.2), (2.6, 6.0), (16.9, 14.6), (19.7, 18.2), (24.5, 19.6)]
-    T = lambda c: inv(m, c)
-    s = S("shop", "site", clip="shop", win=(4.4, 21.5), map=m, label="LIVE · THE REAL PRODUCT")
+    m = [(t, adj(c)) for t, c in [(0, 5.2), (2.6, 6.0), (16.9, 14.6), (19.7, 18.2), (24.5, 19.6)]]
+    T = lambda c: inv(m, adj(c))
+    s = S("shop", "site", clip="shop", win=(adj(4.4), adj(21.5)), map=m, label="LIVE · THE REAL PRODUCT")
     s["lines"] = [dict(text="Here's the real Nexora storefront. A shopper starts typing.", at=0.5),
                   dict(text="Blue. A colour. Seventy four products left.", at=T(7.0) - 0.3),
                   dict(text="Running shoes. Seventeen.", at=T(9.0) - 0.3),
                   dict(text="Size nine. Just four.", at=T(11.0) - 0.3),
                   dict(text="And a budget: under six thousand.", at=T(14.0) - 0.3),
-                  dict(text="Four products fit, so Nexora doesn't guess. It waits for the full request.", at=T(18.2) - 1.4)]
-    s["caps"] = [[ "One shopper · one request", 1.0, 3.3], ["Colour read · 74 products", T(7.2), T(9.2)], ["Category read · 17 products", T(9.2), T(11.2)],
+                  dict(text="Four products fit, so Nexora doesn't guess. It waits for the full request.", at=T(18.2) - 1.0)]
+    s["caps"] = [["One shopper · one request", 1.0, 3.3], ["Colour read · 74 products", T(7.2), T(9.2)], ["Category read · 17 products", T(9.2), T(11.2)],
                  ["Size read · 4 products", T(11.2), T(14.2)], ["Budget read · ₹6,000 · still 4", T(14.2), T(18.0)], ["4 fit · no guessing", T(18.3), 24.5, AMBER]]
     hl = lambda c0, c1, r, col, tag: dict(t0=T(c0), t1=T(c1), x=r[0], y=r[1], w=r[2], h=r[3], col=col, tag=tag)
     s["hl"] = [hl(6.0, 14.6, (230, 448, 1460, 62), GREEN, "the request"),
@@ -99,37 +118,46 @@ def build_scenes():
                hl(11.2, 12.8, (1436, 586, 166, 76), AMBER, "4 left"),
                hl(14.4, 17.4, (252, 800, 540, 48), GREEN, "understood"),
                dict(t0=T(18.4) + 0.2, t1=24.5, x=236, y=556, w=1466, h=224, col=GREEN, tag="best match")]
-    s["cam"] = [dict(t=0, x=.5, y=.5, z=1.0), dict(t=2.6, x=.5, y=.55, z=1.25), dict(t=16.5, x=.5, y=.56, z=1.25), dict(t=19.3, x=.5, y=.62, z=1.3), dict(t=30, x=.5, y=.62, z=1.3)]
     s["sfx"] = [(T(6.2 + i), "click") for i in range(8)] + [(T(7.2), "blip"), (T(9.2), "blip"), (T(11.2), "blip"), (T(14.2), "blip"), (T(18.3), "blip")]
-    s["min"] = 24.5
+    s["min"] = 23.5
     sc.append(s)
-    # 5 -- lab: an early commit -------------------------------------------------------------------------------
-    m = [(0, 3.2), (2.6, 7.1), (7.5, 11.0), (9.2, 13.2), (11.5, 17.0)]
+    # 5 -- voice: speak instead of type -------------------------------------------------------------------------
+    m = [(0, 4.0), (9.5, 12.6), (12.5, 16.6)]
     T = lambda c: inv(m, c)
-    s = S("early", "site", clip="lab_clean", win=(3.0, 18.0), map=m, label="LIVE · TEST LAB")
-    s["lines"] = [dict(text="Next, the Test Lab. It replays real requests one word at a time.", at=0.5),
-                  dict(text="At word eleven of fifteen, exactly one product fits. Nexora commits, four words early.", at=T(10.2) - 0.2)]
+    s = S("voice", "site", clip="voice", win=(3.5, 17.5), map=m, label="LIVE · VOICE SEARCH")
+    s["lines"] = [dict(text="You can also just speak.", at=0.5),
+                  dict(text="Nexora listens, and every word streams straight into the same agent, so it understands as you talk.", at=T(5.6) - 0.3),
+                  dict(text="Hinglish works by voice too.", gap=0.3)]
+    s["caps"] = [["Tap the microphone", T(4.2), T(5.2)], ["Listening", T(5.2), T(6.3)], ["Words stream in as you speak", T(6.3), T(11.4)], ["The search runs the moment you stop", T(12.1), 13.0]]
+    s["hl"] = [dict(t0=T(4.2), t1=T(5.3), x=1420, y=476, w=100, h=66, col=GREEN, tag="voice"),
+               dict(t0=T(5.4), t1=T(11.4), x=228, y=536, w=1464, h=206, col=GREEN, tag="listening"),
+               dict(t0=T(6.6), t1=T(11.4), x=228, y=770, w=1464, h=260, col=BLUE, tag="understanding live")]
+    s["sfx"] = [(T(4.9), "blip")] + [(T(6.3 + 1.1 * i), "click") for i in range(8)] + [(T(11.6), "chime")]
+    s["min"] = 11.5
+    sc.append(s)
+    # 6 -- lab: an early commit -------------------------------------------------------------------------------
+    m, T, d = lab_shift("lab_clean", [(0, 3.2), (2.6, 7.1), (7.5, 11.0), (9.2, 13.2), (11.5, 17.0)])
+    s = S("early", "site", clip="lab_clean", win=(3.0 + d, 18.0 + d), map=m, label="LIVE · TEST LAB")
+    s["lines"] = [dict(text="Next, the Test Lab, replaying real requests word by word.", at=0.5),
+                  dict(text="At word eleven of fifteen, one product fits, so Nexora commits: four words early.", at=T(10.2) - 0.2)]
     s["caps"] = [["Test Lab · pick a scenario", 0.6, 2.6], ["Replayed one word at a time", 2.8, T(10.6)], ["Picked at word 11 of 15 · 4 words early", T(10.9), T(14.4), GREEN], ["Matches ground truth", T(15.2), 12.8, GREEN]]
     s["hl"] = [dict(t0=T(10.8), t1=T(13.2), x=COUNTER[0], y=COUNTER[1], w=COUNTER[2], h=COUNTER[3], col=GREEN, tag="exactly one fits"),
                dict(t0=T(15.3), t1=12.8, x=CARD[0], y=CARD[1], w=CARD[2], h=CARD[3], col=GREEN, tag="matches ground truth")]
-    s["cam"] = [dict(t=0, x=.5, y=.45, z=1.0), dict(t=2.6, x=.5, y=.5, z=1.0), dict(t=3.3, x=.53, y=.5, z=1.3), dict(t=9.0, x=.53, y=.5, z=1.3), dict(t=10.4, x=.5, y=.6, z=1.15), dict(t=14, x=.5, y=.6, z=1.15)]
     s["sfx"] = [(T(11.0), "chime")]
     sc.append(s)
-    # 6 -- why wait for exactly one -----------------------------------------------------------------------------
+    # 7 -- why wait for exactly one -----------------------------------------------------------------------------
     s = S("math", "math")
-    s["lines"] = [dict(text="Why wait for exactly one? The scoring is lopsided.", at=0.5),
-                  dict(text="One word earlier earns four hundredths of a point.", tag="a", gap=0.4),
-                  dict(text="One wrong commit costs a full point.", tag="b", gap=0.4),
-                  dict(text="So Nexora commits only at ninety six percent confidence.", tag="g", gap=0.4)]
-    s["sfx"] = []
+    s["lines"] = [dict(text="Why wait? The scoring is lopsided.", at=0.5),
+                  dict(text="One word earlier: four hundredths of a point.", tag="a", gap=0.3),
+                  dict(text="One wrong commit: a full point.", tag="b", gap=0.3),
+                  dict(text="So Nexora acts only at ninety six percent.", tag="g", gap=0.3)]
     sc.append(s)
-    # 7 -- lab: a correction, held ---------------------------------------------------------------------------------
-    m = [(0, 6.6), (3.6, 10.0), (7.0, 11.8), (10.0, 14.2), (13.5, 17.8)]
-    T = lambda c: inv(m, c)
-    s = S("corr", "site", clip="lab_corr", win=(6.4, 18.5), map=m, label="LIVE · TEST LAB")
+    # 8 -- lab: a correction, held ---------------------------------------------------------------------------------
+    m, T, d = lab_shift("lab_corr", [(0, 6.6), (3.6, 10.0), (7.0, 11.8), (10.0, 14.2), (13.5, 17.8)])
+    s = S("corr", "site", clip="lab_corr", win=(6.4 + d, 18.5 + d), map=m, label="LIVE · TEST LAB")
     s["lines"] = [dict(text="Now the shopper changes their mind.", at=0.4),
                   dict(text="Size XL, sorry, I meant M.", at=3.4),
-                  dict(text="Nexora hears the correction cue, holds, and only commits once it's safe.", at=6.8),
+                  dict(text="Nexora holds until it's safe, then commits.", at=6.8),
                   dict(text="The right dress, at word fifteen.", at=T(15.0) - 0.2)]
     s["caps"] = [["A request with a correction", 0.5, 3.5], ["Possible correction · holding", T(10.0), T(11.8), AMBER], ["Correction lands · size M", T(11.8), T(12.3)],
                  ["Only one fits · committed", T(12.3), T(14.4), GREEN], ["Right product · matches ground truth", T(15.3), 14.8, GREEN]]
@@ -138,46 +166,59 @@ def build_scenes():
                dict(t0=T(15.3), t1=T(17.8), x=250, y=175, w=1440, h=165, col=AMBER, tag="held: change of mind"),
                dict(t0=T(15.3), t1=T(17.8), x=250, y=458, w=1440, h=40, col=GREEN, tag="committed"),
                dict(t0=T(15.8), t1=14.8, x=CARD[0], y=CARD[1], w=CARD[2], h=CARD[3], col=GREEN, tag="matches ground truth")]
-    s["cam"] = [dict(t=0, x=.5, y=.5, z=1.0), dict(t=.6, x=.53, y=.5, z=1.3), dict(t=9.8, x=.53, y=.5, z=1.3), dict(t=10.8, x=.5, y=.55, z=1.25), dict(t=20, x=.5, y=.55, z=1.25)]
     s["sfx"] = [(T(10.0), "hold"), (T(12.3), "chime")]
     sc.append(s)
-    # 8 -- lab: Hinglish, then failure injection --------------------------------------------------------------------
-    m = [(0, 7.0), (3.0, 10.0), (5.6, 14.6)]
-    T = lambda c: inv(m, c)
-    s = S("hin", "site", clip="lab_hin", win=(6.6, 15.5), map=m, label="LIVE · TEST LAB")
+    # 9 -- lab: Hinglish, then failure injection --------------------------------------------------------------------
+    m, T, d = lab_shift("lab_hin", [(0, 7.0), (3.0, 10.0), (5.6, 14.6)])
+    s = S("hin", "site", clip="lab_hin", win=(6.6 + d, 15.5 + d), map=m, label="LIVE · TEST LAB")
     s["lines"] = [dict(text="Hinglish works too. Picked at word five of eight.", at=0.5)]
     s["caps"] = [["Hinglish request · replayed live", 0.6, 2.8], ["Picked at word 5 of 8", 2.9, 7.0, GREEN]]
     s["hl"] = [dict(t0=T(13.3), t1=7.0, x=CARD[0], y=CARD[1], w=CARD[2], h=CARD[3], col=GREEN, tag="matches ground truth")]
-    s["cam"] = [dict(t=0, x=.53, y=.5, z=1.3), dict(t=2.6, x=.53, y=.5, z=1.3), dict(t=3.6, x=.5, y=.58, z=1.2), dict(t=10, x=.5, y=.58, z=1.2)]
     s["sfx"] = [(T(9.0), "chime")]
     s["min"] = 7.0
     sc.append(s)
-    m = [(0, 7.0), (4.0, 11.0), (6.6, 16.4)]
-    T = lambda c: inv(m, c)
-    s = S("fail", "site", clip="lab_fail", win=(6.6, 17.0), map=m, label="LIVE · TEST LAB")
+    m, T, d = lab_shift("lab_fail", [(0, 7.0), (4.0, 11.0), (6.6, 16.4)])
+    s = S("fail", "site", clip="lab_fail", win=(6.6 + d, 17.0 + d), map=m, label="LIVE · TEST LAB")
     s["lines"] = [dict(text="And when searches fail on purpose, the answer doesn't change.", at=0.5)]
     s["caps"] = [["Scenario: search failure injected", 0.6, 4.2], ["2 injected faults · same product", 4.4, 7.4, GREEN]]
     s["hl"] = [dict(t0=T(8.0), t1=T(11.5), x=250, y=328, w=1420, h=46, col=AMBER, tag="3 searches · 2 faults survived"),
                dict(t0=T(15.6), t1=7.4, x=CARD[0], y=CARD[1], w=CARD[2], h=CARD[3], col=GREEN, tag="same product")]
-    s["cam"] = [dict(t=0, x=.5, y=.45, z=1.35), dict(t=3.8, x=.5, y=.45, z=1.35), dict(t=4.8, x=.5, y=.58, z=1.2), dict(t=12, x=.5, y=.58, z=1.2)]
     s["sfx"] = [(T(11.0), "chime")]
     s["min"] = 7.4
     sc.append(s)
-    # 9 -- stress, benchmarks, numbers, close ------------------------------------------------------------------------
+    # 10 -- the search budget -----------------------------------------------------------------------------------------
+    m = [(0, 5.0), (2.0, 7.4), (7.0, 13.4), (9.0, 16.4)]
+    T = lambda c: inv(m, c)
+    s = S("budget", "site", clip="budget", win=(4.5, 17.5), map=m, label="LIVE · TEST LAB · SEARCH BUDGET")
+    s["lines"] = [dict(text="And you control the cost. Cap the searches per request, here at two, and Nexora still lands on the right product.", at=0.5)]
+    s["caps"] = [["Set a search budget", T(5.6), T(7.4)], ["Max 2 searches · replay", T(7.5), T(11.6)], ["Committed with the cap in place", T(11.9), T(15.0), GREEN], ["Cap 2 · 1 search · none wasted", T(15.2), 9.5, GREEN]]
+    s["hl"] = [dict(t0=T(6.0), t1=T(7.6), x=1000, y=590, w=290, h=50, col=BLUE, tag="search budget"),
+               dict(t0=T(15.3), t1=9.5, x=780, y=766, w=300, h=64, col=GREEN, tag="cap 2 · none wasted")]
+    s["sfx"] = [(T(11.9), "chime")]
+    s["min"] = 9.5
+    sc.append(s)
+    # 11 -- we tried to break it, found the gaps, fixed them ----------------------------------------------------------
     s = S("stress", "stress")
-    s["lines"] = [dict(text="Two thousand adversarial requests. Every weakness fixed. Accuracy up from eighty eight to ninety nine percent.", at=0.5)]
-    s["min"] = 7.0
+    s["lines"] = [dict(text="We attacked our own agent with thousands of tricky requests.", tag="s1", at=0.5),
+                  dict(text="We fixed every gap.", tag="s2", gap=0.3),
+                  dict(text="Accuracy rose from eighty eight to ninety nine and a half percent, with no new wrong commits.", tag="s3", gap=0.3)]
+    s["min"] = 12.0
     sc.append(s)
+    # 12 -- the benchmarks -----------------------------------------------------------------------------------------------
     s = S("bench", "bench", label="LIVE · BENCHMARK · FIVE TEST SETS")
-    s["lines"] = [dict(text="Then five different benchmarks.", at=0.5), dict(text="Forty six on the official dev set.", gap=0.3),
-                  dict(text="Between forty two and forty four on every harder set we threw at it,", gap=0.3),
+    s["lines"] = [dict(text="Five different benchmarks.", at=0.5), dict(text="Forty seven point three on the official dev set.", gap=0.3),
+                  dict(text="Between forty two and forty five on every harder set we threw at it,", gap=0.3),
                   dict(text="with zero wrong commits on four of the five.", gap=0.2)]
-    s["min"] = 16.0
+    s["min"] = 13.0
     sc.append(s)
-    s = S("score", "score")
-    s["lines"] = [dict(text="About a tenth of a millisecond per word. No paid model. Zero cost per request.", at=0.5)]
-    s["min"] = 6.5
+    # 13 -- everything we built -----------------------------------------------------------------------------------------
+    s = S("built", "built")
+    s["lines"] = [dict(text="All three must-haves from the brief.", tag="m", at=0.5),
+                  dict(text="All three stretch goals: Hinglish, voice, and a tunable search limit.", tag="s", gap=0.35),
+                  dict(text="Plus failure injection, five benchmarks, a live API, and a hundred seventy eight tests.", tag="x", gap=0.35)]
+    s["min"] = 12.0
     sc.append(s)
+    # 14 -- close ------------------------------------------------------------------------------------------------------
     s = S("close", "close")
     s["lines"] = [dict(text="We're upfront about the limits: a correction after a finished request can't be foreseen, so Nexora holds rather than gambles.", at=0.5),
                   dict(text="Nexora. Commerce that thinks ahead.", tag="t1", gap=0.6)]
@@ -233,7 +274,7 @@ def place(s):
         ln["start"], prev_end = round(start, 3), start + ln["dur"]
         if ln.get("tag"):
             s["tags"][ln["tag"]] = ln["start"]
-    s["dur"] = round(max(prev_end + 0.9, s.get("min", 4.5), (s["map"][-1][0] if s.get("map") else 0)), 3)
+    s["dur"] = round(max(prev_end + 0.6, s.get("min", 4.5), (s["map"][-1][0] if s.get("map") else 0)), 3)
 
 
 # ------------------------------------------------------------------------------------------------ frames
@@ -250,7 +291,7 @@ def make_spec(s):
     sp["caps"] = [[c[0].upper(), round(c[1], 3), round(min(c[2], s["dur"] - 0.3), 3)] + ([c[3]] if len(c) > 3 else []) for c in s["caps"]]
     if s["kind"] == "site":
         d, n = extract(s["clip"], *s["win"])
-        sp.update(label=s["label"], map=s["map"], cam=s["cam"], hl=s["hl"], clip=dict(dir=d.as_uri(), n=n, a=s["win"][0], fps=CLIPFPS))
+        sp.update(label=s["label"], map=s["map"], hl=s["hl"], clip=dict(dir=d.as_uri(), n=n, a=s["win"][0], fps=CLIPFPS))
         sp["cam"] = [dict(t=0, x=.5, y=.5, z=1.0)]          # no camera moves: the app is always shown full size
     if s["kind"] == "bench":
         res = json.loads((CLIPS / "bench_results.json").read_text(encoding="utf-8"))
@@ -325,7 +366,7 @@ def music(total, starts, names):
     beat = 60 / 108
     at = dict(zip(names, starts))
     reveal, close = at["reveal"], at["close"]
-    arc = np.interp(t, [0, at["problem"], reveal - 0.3, reveal, at["bench"], at["score"], close, total - 7, total],
+    arc = np.interp(t, [0, at["problem"], reveal - 0.3, reveal, at["bench"], at["built"], close, total - 7, total],
                     [0.0, 0.25, 0.75, 1.0, 1.0, 0.9, 0.85, 0.35, 0.0])         # beat layer: sparse, build, drive, resolve
     padg = np.interp(t, [0, at["problem"], reveal, close, total - 3, total], [0.55, 0.7, 1.0, 1.0, 0.8, 0.0])
     chords = [(110, 164.8, 220, 261.6), (87.3, 130.8, 174.6, 220), (130.8, 196, 261.6, 329.6), (98, 146.8, 196, 246.9)]
@@ -393,8 +434,8 @@ def write_docs(scenes, starts, total):
     what = dict(hook="typed request, the assistant that waits", problem="waits-vs-reads timeline with the real candidate counts 1,074 → 74 → 17 → 4", reveal="NEXORA brand reveal",
                 shop="real Shop recording: typing, intent chips, candidate counter, best match", early="real Test Lab: clean early commit (word 11 of 15)", math="why a commit needs 96.1% confidence",
                 corr="real Test Lab: correction held, then committed (word 15 of 16)", hin="real Test Lab: Hinglish request (word 5 of 8)", fail="real Test Lab: injected search faults",
-                stress="2,000 adversarial requests, accuracy 87.7% → 99.3%", bench="real Benchmark runs: five sets with their measured score, accuracy, wrong commits, earliness",
-                score="measured summary of the official dev set", close="brand close, tagline, honest limits")
+                stress="tricky requests written to break the agent, failures found and fixed: 87.7% → 99.5% and 94.4% → 100%", bench="real Benchmark runs: five sets with their measured score, accuracy, wrong commits, earliness",
+                score="measured summary of the official dev set", close="brand close, tagline, honest limits", voice="real voice-search panel: live waveform, transcript streaming into the agent", budget="real Test Lab: tunable search budget (max 2 searches) and its result", built="checklist: must-haves, stretch goals and extras")
     for i, (s, st) in enumerate(zip(scenes, starts), 1):
         src = f"`clips/{s['clip']}.webm` {s['win'][0]:.1f}–{s['win'][1]:.1f}s" if s["kind"] == "site" else ("`clips/bench0-4.webm`" if s["kind"] == "bench" else "motion graphics")
         t.append(f"| {i} | {s['name']} | {st:.1f}s | {st + s['dur']:.1f}s | {src} | {what[s['name']]} |")

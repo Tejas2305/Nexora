@@ -5,7 +5,7 @@
 | `gen_stress.py` | Generator (seed 20261130). Gold = the one catalogue product matching the final constraints. |
 | `pool_2000.json` / `.jsonl` | 2,000 requests, every gold target checked unique against `catalogue.csv`. |
 | `hard_500.json` / `.jsonl` | The 500 requests this agent handled worst (wrong commits first, then wrong final answer, then the biggest earliness gap). Capped per family so one failure type cannot fill the set. |
-| `pool_results.jsonl`, `hard_results.jsonl` | Per-request `evaluate.py` logs. |
+| (logs) | Per-request logs are made by `evaluate.py --log`, not stored. |
 
 Run: `python evaluate.py --agent agent.py --data stress/hard_500.jsonl`
 

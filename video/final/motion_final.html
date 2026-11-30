@@ -101,16 +101,26 @@ SC.math=(R,s)=>{
     B.style.transform+=` translateX(${t>s.tags.b&&t<s.tags.b+.45?Math.sin(t*70)*9:0}px)`;
     const g0=s.tags.g,k=easeIO(p(t,g0,g0+2.0));$('#gb').style.width=(96.12*k)+'%';$('#gv').textContent=(96.12*k).toFixed(1)+'%';g.style.opacity=ease(p(t,g0-.2,g0+.3))}};
 SC.stress=(R,s)=>{
-  const h=E(R,'abs cond','We attacked our own agent',"left:0;right:0;top:100px;text-align:center;font-size:110px");
-  const n=E(R,'abs cond','',"left:0;right:0;top:250px;text-align:center;font-size:150px;color:#3ddc84");
-  const sb=E(R,'abs tag','ADVERSARIAL REQUESTS · TYPOS · HINGLISH · NEGATIONS · STACKED CORRECTIONS',"left:0;right:0;top:420px;text-align:center;font-size:28px");
-  const bars=E(R,'abs','',"left:260px;top:520px;width:1400px");
-  bars.innerHTML=[['BEFORE THE FIXES','#ff6b6b'],['AFTER THE FIXES','#3ddc84']].map((x,i)=>`<div style="display:flex;align-items:center;gap:28px;margin:22px 0"><div class="cond" style="width:420px;text-align:right;font-size:40px;color:#a9c4b4">${x[0]}</div><div style="flex:1;height:64px;border-radius:14px;background:#10261a;overflow:hidden"><div id="sb${i}" style="height:100%;width:0;background:${x[1]}"></div></div><div id="sv${i}" class="cond" style="font-size:78px;width:190px">0%</div></div>`).join('');
-  const fx=["rupee formats","“other than”","typos","hyphenated tokens"].map((x,i)=>E(R,'abs',x,`left:${280+i*400}px;top:860px;padding:12px 24px;border:3px solid #2f6b4a;border-radius:14px;color:#3ddc84;font:800 30px Bahnschrift;opacity:0`));
-  return t=>{h.style.opacity=ease(p(t,.1,.5));n.textContent=fmt(2000*easeIO(p(t,.4,2.0)))+' requests';
-    const a=87.7*easeIO(p(t,1.2,2.8)),b=99.3*easeIO(p(t,3.0,5.0));
-    $('#sb0').style.width=a+'%';$('#sv0').textContent=a.toFixed(1)+'%';$('#sb1').style.width=b+'%';$('#sv1').textContent=b.toFixed(1)+'%';
-    fx.forEach((e,i)=>{const k=back(p(t,4.6+i*.3,5.1+i*.3));e.style.opacity=k>0?1:0;e.style.transform=`scale(${.5+.5*k})`})}};
+  const h=E(R,'abs cond','We tried to break it',"left:0;right:0;top:80px;text-align:center;font-size:120px");
+  const steps=['1  WRITE TRICKY REQUESTS','2  FIND WHERE IT FAILS','3  FIX EVERY GAP','4  TEST AGAIN'].map((x,i)=>E(R,'abs',x,`left:${100+i*440}px;top:270px;width:420px;text-align:center;padding:16px 6px;border:3px solid #2f6b4a;border-radius:14px;color:#3ddc84;font:800 28px Bahnschrift,sans-serif;opacity:0`));
+  const sub=E(R,'abs tag','TYPOS · HINGLISH · CORRECTIONS · UNFAMILIAR PRODUCT NAMES',"left:0;right:0;top:385px;text-align:center;font-size:28px");
+  const rows=E(R,'abs','',"left:160px;top:470px;width:1600px");
+  const R4=[['TRICKY REQUESTS · BEFORE','#ff6b6b',87.7],['TRICKY REQUESTS · AFTER','#3ddc84',99.5],['UNFAMILIAR NAMES · BEFORE','#ff6b6b',94.4],['UNFAMILIAR NAMES · AFTER','#3ddc84',100]];
+  rows.innerHTML=R4.map((x,i)=>`<div id="sr${i}" style="display:flex;align-items:center;gap:26px;margin:30px 0;opacity:0"><div class="cond" style="width:560px;text-align:right;font-size:38px;color:#a9c4b4">${x[0]}</div><div style="flex:1;height:64px;border-radius:12px;background:#10261a;overflow:hidden"><div id="sb${i}" style="height:100%;width:0;background:${x[1]}"></div></div><div id="sv${i}" class="cond" style="font-size:72px;width:200px">0%</div></div>`).join('');
+  const when=[s.tags.s1,s.tags.s2,s.tags.s2+.5,s.tags.s2+1.0];
+  return t=>{h.style.opacity=ease(p(t,.1,.5));
+    steps.forEach((e,i)=>{const k=back(p(t,when[i],when[i]+.45));e.style.opacity=t>=when[i]?1:0;e.style.transform=`scale(${.6+.4*k})`});sub.style.opacity=ease(p(t,s.tags.s1,s.tags.s1+.5));
+    R4.forEach((x,i)=>{const a=i%2===0?s.tags.s2+.2:s.tags.s3,k=ease(p(t,a,a+1.6));$('#sr'+i).style.opacity=t>=a?1:0;$('#sb'+i).style.width=(x[2]*k)+'%';$('#sv'+i).textContent=(x[2]*k).toFixed(1)+'%'})}};
+SC.built=(R,s)=>{
+  const h=E(R,'abs cond','Everything in the brief. And more.',"left:0;right:0;top:70px;text-align:center;font-size:84px");
+  const COLS=[{tag:'m',title:'MUST-HAVES',col:'#3ddc84',items:['Filters + confidence: commit or wait','Early searches, checked against the full request','Corrections and late constraints']},
+              {tag:'s',title:'STRETCH GOALS',col:'#6ea8ff',items:['Hindi–English requests','Voice demo (speech-to-text)','Tunable limit on searches per request']},
+              {tag:'x',title:'AND EXTRAS',col:'#ffb020',items:['Failure injection: searches that fail or time out','Five benchmark sets, live in the app','3,000 tricky requests, found and fixed','Live API with Swagger docs','171 automated tests · no paid model']}];
+  const cards=COLS.map((c,i)=>E(R,'card abs',`<div class="tag" style="color:${c.col};font-size:30px">${c.title}</div>`+c.items.map(x=>`<div class="it" style="display:flex;gap:16px;align-items:flex-start;margin-top:30px;opacity:0"><span style="color:${c.col};font-weight:900;font-size:40px;line-height:1">&#10003;</span><span style="font-size:32px;line-height:1.25">${x}</span></div>`).join(''),`left:${70+i*600}px;top:200px;width:560px;padding:34px 34px 40px;opacity:0`));
+  const ban=E(R,'abs tag','NO PAID MODEL  ·  ABOUT 0.1 ms PER WORD  ·  $0 PER REQUEST',"left:0;right:0;top:960px;text-align:center;font-size:30px;opacity:0");
+  return t=>{h.style.opacity=ease(p(t,.1,.6));
+    COLS.forEach((c,i)=>{const a=s.tags[c.tag],k=back(p(t,a,a+.5));cards[i].style.opacity=t>=a?1:0;cards[i].style.transform=`translateY(${(1-k)*60}px)`;
+      cards[i].querySelectorAll('.it').forEach((el,j)=>{const b=a+.4+j*.45,kk=ease(p(t,b,b+.35));el.style.opacity=kk;el.style.transform=`translateX(${(1-kk)*24}px)`})});ban.style.opacity=ease(p(t,s.tags.x+3.2,s.tags.x+3.8))}};
 SC.bench=(R,s)=>{
   const d=E(R,'dev','<div class="bar"><i></i><i></i><i></i><span>nexora — benchmark</span></div><div class="vp"><div class="world"><img></div></div>');
   const world=d.querySelector('.world'),im=d.querySelector('img');imgs.push(im);world.style.transform='scale('+(1568/1920)+')';
@@ -127,8 +137,8 @@ SC.bench=(R,s)=>{
   }};
 SC.score=(R,s)=>{
   const h=E(R,'abs cond','The numbers',"left:0;right:0;top:90px;text-align:center;font-size:120px");
-  const T=[['46.0','SCORE · baseline 20.0','#3ddc84',46,1],['100%','ACCURACY · baseline 52.7%','#3ddc84',100,0],['0','WRONG COMMITS · OFFICIAL DEV SET','#3ddc84',0,0],
-           ['~0.1 ms','PER WORD · NO NETWORK','#f3efe2',0,-1],['$0','PER REQUEST · NO PAID MODEL','#f3efe2',0,-1],['163','TESTS PASSING','#f3efe2',163,0]];
+  const T=[['47.3','SCORE · baseline 20.0','#3ddc84',47.3,1],['100%','ACCURACY · baseline 52.7%','#3ddc84',100,0],['0','WRONG COMMITS · OFFICIAL DEV SET','#3ddc84',0,0],
+           ['~0.1 ms','PER WORD · NO NETWORK','#f3efe2',0,-1],['$0','PER REQUEST · NO PAID MODEL','#f3efe2',0,-1],['178','TESTS PASSING','#f3efe2',178,0]];
   const els=T.map((x,i)=>E(R,'card abs',`<div class="cond" style="font-size:130px;color:${x[2]};white-space:nowrap">0</div><div style="font-size:24px;color:#8fb7a0;margin-top:8px">${x[1]}</div>`,`left:${150+(i%3)*560}px;top:${290+Math.floor(i/3)*320}px;width:520px;padding:30px;text-align:center;opacity:0`));
   return t=>{h.style.opacity=ease(p(t,.1,.5));els.forEach((e,i)=>{const a=.4+i*.28,k=back(p(t,a,a+.5)),v=ease(p(t,a,a+1.1)),x=T[i];
     e.style.opacity=t>a?1:0;e.style.transform=`translateY(${(1-k)*90}px)`;

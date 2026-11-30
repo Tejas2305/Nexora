@@ -31,8 +31,7 @@
   ],
   "track pants": [
    "sweatpants",
-   "sweatpant",
-   "lowers"
+   "sweatpant"
   ],
   "kurtas": [
    "kurtis",
@@ -100,7 +99,11 @@
   "audio gear": "headphones",
   "denim jacket": "jackets",
   "leather jacket": "jackets",
-  "winter jacket": "jackets"
+  "winter jacket": "jackets",
+  "running trainers": "running shoes",
+  "jogging trainers": "running shoes",
+  "sports trainers": "running shoes",
+  "gym trainers": "running shoes"
  },
  "families": {
   "shoes": [

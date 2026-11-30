@@ -21,7 +21,7 @@ SYN = {
     "shirts": ["shirt", "shirts", "formal shirt", "casual shirt", "button-down shirt"],
     "hoodies": ["hoodie", "hoodies", "sweatshirt", "pullover", "hooded sweatshirt", "hoody"],
     "jeans": ["jeans", "denims", "denim jeans", "straight jeans", "slim jeans"],
-    "track pants": ["joggers", "track pants", "sweatpants", "trackies", "lowers", "jogging pants", "track-pants"],
+    "track pants": ["joggers", "track pants", "sweatpants", "trackies", "jogging pants", "track-pants"],
     "kurtas": ["kurta", "kurtas", "ethnic kurta", "festive kurta", "silk kurta"],
     "dresses": ["dress", "dresses", "frock", "maxi dress", "wrap dress", "gown"],
     "jackets": ["jacket", "jackets", "coat", "windcheater", "bomber jacket", "windbreaker", "puffer jacket"],

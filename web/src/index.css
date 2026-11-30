@@ -3634,6 +3634,8 @@ tr.click-row:hover td {
   background: var(--green); color: var(--white); }
 .voice-orb { color: #fff; }
 .voice-orb svg { color: #fff; stroke: #fff; }
+.voice-orb { color: #fff; }
+.voice-orb svg { color: #fff; stroke: #fff; }
 .voice-orb .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--green); opacity: 0; }
 .voice-strip.listening .voice-orb .ring { animation: voice-ring 2s ease-out infinite; }
 .voice-strip.listening .voice-orb .r2 { animation-delay: 1s; }

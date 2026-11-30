@@ -22,6 +22,7 @@ OUT = ROOT / "docs" / "pdf"
 # (source, output name, base font size in pt, page margin in mm)
 DOCS = [
     ("docs/abstract.md", "Abstract.pdf", 11, 18),
+    ("docs/abstract_architecture.md", "Abstract_with_Architecture.pdf", 9.2, 14),
     ("docs/ARCHITECTURE.md", "Architecture_Note.pdf", 9.6, 11),
     ("docs/RESULTS.md", "Results.pdf", 9.5, 14),
     ("docs/video_script.md", "Demo_Video_Script.pdf", 10.5, 16),

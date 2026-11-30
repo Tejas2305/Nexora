@@ -138,7 +138,7 @@ def _osa(a, b, limit):
     return prev[-1] if prev[-1] <= limit else None
 
 
-NOT_VOCAB = {"grab", "track", "slipped", "topic", "topics", "coast", "coasts", "good", "hold", "cold", "told", "bold", "gone", "pick", "pins", "blur", "wavy", "nasty", "lime",
+NOT_VOCAB = {"lower", "lowers", "lowest", "grab", "track", "slipped", "topic", "topics", "coast", "coasts", "good", "hold", "cold", "told", "bold", "gone", "pick", "pins", "blur", "wavy", "nasty", "lime",
              "shut", "short", "shirt", "hood", "wood", "mean", "meant", "kids", "kind", "bags", "tags", "kurt",
              "dress", "pants", "wants", "watch", "walk", "calls", "cats", "bats", "hats", "pack", "back", "rack",
              "slide", "jack", "jacks", "phone", "shoe", "shoes", "shop", "want", "went", "send", "bring", "grew",
@@ -586,6 +586,10 @@ def parse(words, lex):
                 put("size", "XXL", i)
                 i += 3
                 continue
+        if t in ("double", "triple") and i + 2 < n and low[i + 1] == "extra" and low[i + 2] in ("large", "l"):
+            put("size", "XXL" if t == "double" else "XXXL", i)
+            i += 3
+            continue
         if t == "double" and i + 1 < n and low[i + 1] in ("xl", "x"):
             put("size", "XXL", i)
             i += 2

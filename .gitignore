@@ -19,3 +19,14 @@ stress/regress_*.json
 stress/new_*.jsonl
 stress/cat_results.jsonl
 stress/_old/
+idea.jpeg
+demo.mp4
+results/*.tmp
+stress/pool_results.jsonl
+stress/hard_results.jsonl
+stress/px_heldout.jsonl
+reports/holdout/*commits.jsonl
+video/clips_prev/
+video/clips_before_rerecord/
+video/*.log
+comparison/
