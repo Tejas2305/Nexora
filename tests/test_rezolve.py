@@ -4,10 +4,10 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import evaluate
-from aage import rezolve
-from aage.agent import Agent
-from aage.normalise import norm_size, norm_text, parse_price
-from aage.rezolve import RezolveSchemaError, RezolveSearch, parse_search_response
+from nexora import rezolve
+from nexora.agent import Agent
+from nexora.normalise import norm_size, norm_text, parse_price
+from nexora.rezolve import RezolveSchemaError, RezolveSearch, parse_search_response
 
 GOOD_META = {"title": "t", "brand": "Pacevo", "category": "running shoes", "colour": "black", "size": "9", "price": "3899"}
 
@@ -230,7 +230,7 @@ class AgentIntegrationTests(StubCase):
 
 class MatchQuirkTests(unittest.TestCase):
     def test_matches_handles_quirky_products(self):
-        from aage.candidates import matches as _matches
+        from nexora.candidates import matches as _matches
         base = {"category": "caps", "colour": " Black ", "brand": "Pacevo", "size": None, "price": "999"}
         self.assertTrue(_matches(base, {"colour": "black", "max_price": 1000}))
         self.assertFalse(_matches(base, {"colour": "black", "max_price": 900}))

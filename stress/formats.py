@@ -1,7 +1,7 @@
 """Format-variation battery: (text, expected filters). python stress/formats.py"""
 import sys
 sys.path.insert(0, ".")
-from aage.nlu import Lexicon, parse
+from nexora.nlu import Lexicon, parse
 lex = Lexicon()
 P = lambda v, **k: dict(max_price=v, **k)
 CASES = []

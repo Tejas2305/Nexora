@@ -9,8 +9,8 @@ sys.path.insert(0, str(ROOT))
 
 import evaluate
 from app import server
-from aage.agent import Agent
-from aage.nlu import Lexicon, parse
+from nexora.agent import Agent
+from nexora.nlu import Lexicon, parse
 from search import search
 
 LEX = Lexicon()
@@ -206,10 +206,10 @@ class HttpIntegrationTests(unittest.TestCase):
     def test_index_and_example(self):
         code, body = self.call("GET", "/")
         self.assertEqual(code, 200)
-        self.assertIn(b"AAGE", body)
+        self.assertIn(b"Nexora", body)
         code, body = self.call("GET", "/classic")
         self.assertEqual(code, 200)
-        self.assertIn(b"<title>aage", body)
+        self.assertIn(b"<title>nexora", body)
         self.assertEqual(self.call("GET", "/api/meta")[0], 200)
         code, body = self.call("GET", "/meta")
         self.assertEqual(code, 200)

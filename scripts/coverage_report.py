@@ -6,8 +6,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-MODULES = ["aage/agent.py", "aage/word_parser.py", "aage/candidates.py", "aage/policy.py", "aage/gate.py", "aage/nlu.py",
-           "aage/normalise.py", "aage/rezolve.py", "app/server.py"]
+MODULES = ["nexora/agent.py", "nexora/word_parser.py", "nexora/candidates.py", "nexora/policy.py", "nexora/gate.py", "nexora/nlu.py",
+           "nexora/normalise.py", "nexora/rezolve.py", "app/server.py"]
 
 
 def main():

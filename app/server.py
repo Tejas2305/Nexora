@@ -15,10 +15,10 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from aage import candidates as cand
+from nexora import candidates as cand
 import evaluate
-from aage.agent import Agent
-from aage.config import AgentConfig
+from nexora.agent import Agent
+from nexora.config import AgentConfig
 from app import openapi
 from app.faults import MODES, make_tools
 
@@ -97,9 +97,9 @@ def final_check(agent, final):
             "mismatch": broken}
 
 
-def run(text, inject="none", words=None):
+def run(text, inject="none", words=None, max_searches=None):
     tools = make_tools(inject)
-    agent = Agent(tools)
+    agent = Agent(tools, **({"max_searches": max_searches} if max_searches else {}))
     agent.start("ui")
     steps, first = [], None
     words = words if words is not None else text.split()
@@ -113,7 +113,8 @@ def run(text, inject="none", words=None):
     n = len(steps)
     out = {"steps": steps, "final": final, "final_title": title_of(final), "searches": tools.searches,
            "words": n, "first_commit": first, "words_saved": (n - first) if first else 0,
-           "inject": inject, "injected": getattr(tools, "injected", 0), "report": agent.report()}
+           "inject": inject, "injected": getattr(tools, "injected", 0), "report": agent.report(),
+           "max_searches": agent.cfg.max_searches}
     out.update(final_check(agent, final))
     return out
 
@@ -450,8 +451,11 @@ class Handler(BaseHTTPRequestHandler):
             if words is not None and not (isinstance(words, list) and 0 < len(words) <= MAX_WORDS
                                           and all(isinstance(w, str) and w and len(w) <= MAX_WORD_CHARS for w in words)):
                 return self._send(400, b'{"error": "words must be a list of non-empty strings"}')
+            budget = body.get("max_searches")
+            if budget is not None and not (isinstance(budget, int) and not isinstance(budget, bool) and 1 <= budget <= 7):
+                return self._send(400, b'{"error": "max_searches must be an integer from 1 to 7"}')
             with LOCK:
-                return self._json(200, run(text.strip(), inject, words))
+                return self._json(200, run(text.strip(), inject, words, budget))
         if self.path == "/session/start":
             inject = body.get("inject", "none")
             if inject not in MODES:

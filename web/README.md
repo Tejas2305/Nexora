@@ -1,4 +1,4 @@
-# AAGE storefront (React + Vite)
+# Nexora storefront (React + Vite)
 
 The web front end for the anticipatory commerce agent. It is not a mock-up: every word typed or spoken goes to the live Python agent through `/api`, and the Test Lab and Benchmark tabs run real requests and real benchmark jobs. The Python server (`python -m app.server` in the project root) serves the built site from `dist/` and the API on the same port.
 

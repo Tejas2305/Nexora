@@ -6,7 +6,11 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-URL = "http://localhost:8000/"
+import json
+import os
+import re
+import time
+URL = os.environ.get("NEXORA_URL", "http://localhost:8765/")
 OUT = Path(__file__).resolve().parent / "clips"
 W, H = 1920, 1080
 CURSOR = """
@@ -31,6 +35,8 @@ CURSOR = """
 class Rec:
     def __init__(self, browser, name):
         self.name = name
+        self.t0 = time.time()
+        self.marks = {}
         self.ctx = browser.new_context(viewport={"width": W, "height": H}, record_video_dir=str(OUT / "_tmp"),
                                        record_video_size={"width": W, "height": H})
         self.ctx.add_init_script(CURSOR)
@@ -38,6 +44,18 @@ class Rec:
         self.pg.goto(URL, wait_until="networkidle")
         self.pg.mouse.move(W * 0.6, H * 0.35)
         self.pg.wait_for_timeout(900)
+        self.marks['act'] = time.time() - self.t0
+
+    def scroll_above_footer(self):
+        # after the replay has scanned every word, bring the results (just above the footer) on screen
+        self.pg.evaluate("""() => { const f = document.querySelector('footer');
+            const y = f ? f.getBoundingClientRect().top + scrollY - innerHeight + 30 : document.documentElement.scrollHeight;
+            window.scrollTo({top: y, behavior: 'smooth'}); }""")
+        self.pg.wait_for_timeout(2400)
+        self.marks['key2'] = time.time() - self.t0
+
+    def key(self):
+        self.marks['key'] = time.time() - self.t0
 
     def glide(self, loc):
         box = loc.bounding_box()
@@ -62,7 +80,13 @@ class Rec:
         self.pg.wait_for_timeout(1800)
         path = self.pg.video.path()
         self.ctx.close()
-        shutil.move(path, OUT / f"{self.name}.webm")
+        mp = OUT / 'marks.json'
+        allm = json.loads(mp.read_text(encoding='utf-8')) if mp.exists() else {}
+        allm[self.name] = self.marks
+        mp.write_text(json.dumps(allm, indent=1), encoding='utf-8')
+        target = OUT / f"{self.name}.webm"
+        target.unlink(missing_ok=True)
+        shutil.move(path, target)
         print("recorded", self.name)
 
 
@@ -77,7 +101,10 @@ def scenario(r, index, wait_for):
     r.pg.wait_for_timeout(500)
     r.click(r.pg.get_by_role("button", name="Replay word by word"))
     r.wait_text(wait_for)
-    r.pg.wait_for_timeout(1600)
+    r.key()
+    r.pg.wait_for_timeout(1000)
+    r.scroll_above_footer()
+    r.pg.wait_for_timeout(1800)
 
 
 def main():
@@ -87,10 +114,13 @@ def main():
         b = p.chromium.launch(channel="chrome", headless=True)
         if not only or "shop" in only:
             r = Rec(b, "shop")
+            r.pg.mouse.wheel(0, 330)
+            r.pg.wait_for_timeout(700)
             box = r.pg.locator("input[placeholder^='Try']").first
             r.click(box)
             box.press_sequentially("blue running shoes, size nine, under six thousand", delay=115)
             r.pg.wait_for_timeout(2600)
+            r.key()
             r.click(r.pg.get_by_role("button", name="Find my match"))
             r.pg.wait_for_timeout(3200)
             r.done()
@@ -100,16 +130,36 @@ def main():
                 r = Rec(b, name)
                 scenario(r, idx, "Matches ground truth")
                 r.done()
-        if not only or "bench" in only:
-            r = Rec(b, "bench")
+        results = {}
+        for i in range(5):
+            if only and f"bench{i}" not in only:
+                continue
+            r = Rec(b, f"bench{i}")
             tab(r, "Benchmark")
+            sel = r.pg.locator("main select").nth(0)
+            label = sel.locator("option").nth(i).inner_text().strip()
+            r.glide(sel)
+            sel.select_option(index=i)
+            r.pg.wait_for_timeout(700)
             r.click(r.pg.get_by_role("button", name="Run benchmark"))
-            r.pg.wait_for_timeout(6500)
-            r.pg.mouse.wheel(0, 380)
-            r.pg.wait_for_timeout(2600)
+            r.pg.wait_for_timeout(1500)
+            for _ in range(40):
+                txt = r.pg.locator("main").inner_text()
+                if re.search(r"Score\s+[-\d.]+", txt):
+                    break
+                r.pg.wait_for_timeout(500)
+            r.key()
+            r.pg.wait_for_timeout(2500)
+            txt = r.pg.locator("main").inner_text()
+            m = lambda pat: (re.search(pat, txt) or [None, None])[1]
+            results[label] = {"score": m(r"Score\s+([-\d.]+)"), "accuracy": m(r"Accuracy\s+([\d.]+)%"),
+                              "wrong": m(r"Wrong commits\s+(\d+)"), "earliness": m(r"Earliness\s+([\d.]+)")}
             r.pg.mouse.wheel(0, 420)
-            r.pg.wait_for_timeout(3200)
+            r.pg.wait_for_timeout(1800)
             r.done()
+        if results:
+            (OUT / "bench_results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+            print(json.dumps(results, indent=1))
         b.close()
     shutil.rmtree(OUT / "_tmp", ignore_errors=True)
 

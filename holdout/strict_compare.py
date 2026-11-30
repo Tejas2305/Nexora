@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import evaluate
-from aage import agent as A
+from nexora import agent as A
 import run as R
 
 

@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from aage.nlu import Lexicon, parse
+from nexora.nlu import Lexicon, parse
 from search import search
 
 LINE = re.compile(r"^\s*([A-Z]\d{2})\s*[:.)\-]?\s*(.*?)\s*$")

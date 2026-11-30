@@ -6,10 +6,10 @@
 
 | Piece | File | What it does |
 |---|---|---|
-| Parser | `aage/nlu.py`, `word_parser.py`, `wordlists.json` | Splits joined tokens (`size-9`, `rs2500`, `Loomsy's`), then re-parses all words so far. English and Hinglish numbers, synonyms with one-typo matching, last mention wins, negations ("not black", "other than grey"), "A or B" categories, "cap" as a price limit or a hat. |
-| Candidates | `aage/candidates.py` | One search once two filters are known, then narrows in memory. Counts every search and error. Failed or truncated results are never trusted. |
-| Policy | `aage/policy.py`, `gate.py` | Commits only on exactly one product in a complete list, no number or word still being said, no active correction cue, and a known harmless latest word. Unknown words wait. |
-| Agent | `aage/agent.py`, `config.py` | `observe(word)` and `finish()`. All settings live in `AgentConfig`, including the search budget `max_searches` (6). |
+| Parser | `nexora/nlu.py`, `word_parser.py`, `wordlists.json` | Splits joined tokens (`size-9`, `rs2500`, `Loomsy's`), then re-parses all words so far. English and Hinglish numbers, synonyms with one-typo matching, last mention wins, negations ("not black", "other than grey"), "A or B" categories, "cap" as a price limit or a hat. |
+| Candidates | `nexora/candidates.py` | One search once two filters are known, then narrows in memory. Counts every search and error. Failed or truncated results are never trusted. |
+| Policy | `nexora/policy.py`, `gate.py` | Commits only on exactly one product in a complete list, no number or word still being said, no active correction cue, and a known harmless latest word. Unknown words wait. |
+| Agent | `nexora/agent.py`, `config.py` | `observe(word)` and `finish()`. All settings live in `AgentConfig`, including the search budget `max_searches` (6). |
 | Server | `app/server.py`, `openapi.py` | JSON API (`/run`, `/session/*`, `/bench/*`), Swagger UI at `/docs`, and the React storefront in `web/`. |
 
 **Why rules, not a model.** We trained logistic and boosted-stump gates on 6,973 recorded decision points and tested each on a group it had not seen. They gained 2 to 4 points on our synthetic sets and lost 1.94 on real dev data (9 wrong commits against 0). No gate met our pre-set adoption rule, so the deterministic gate stays. Nothing in the pipeline calls a model or the network, so latency is about 0.10 ms per word.

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from aage import agent as agent_mod
+from nexora import agent as agent_mod
 from scripts import benchmark
 import evaluate
 

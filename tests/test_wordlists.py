@@ -2,10 +2,10 @@ import json
 import unittest
 from pathlib import Path
 
-from aage import wordlists
-from aage.config import AgentConfig
-from aage.nlu import parse
-from aage.word_parser import Parser
+from nexora import wordlists
+from nexora.config import AgentConfig
+from nexora.nlu import parse
+from nexora.word_parser import Parser
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -19,7 +19,7 @@ def kind_of(word, strict=True):
 
 class FileShape(unittest.TestCase):
     def test_file_has_exactly_the_expected_lists(self):
-        raw = json.loads((ROOT / "aage" / "wordlists.json").read_text(encoding="utf-8"))
+        raw = json.loads((ROOT / "nexora" / "wordlists.json").read_text(encoding="utf-8"))
         self.assertEqual(set(raw), set(wordlists.LISTS))
 
     def test_every_entry_is_a_clean_lowercase_token(self):
@@ -32,7 +32,7 @@ class FileShape(unittest.TestCase):
                     self.assertNotIn("_", entry)
 
     def test_lists_are_sorted_and_unique_in_the_file(self):
-        raw = json.loads((ROOT / "aage" / "wordlists.json").read_text(encoding="utf-8"))
+        raw = json.loads((ROOT / "nexora" / "wordlists.json").read_text(encoding="utf-8"))
         for name, entries in raw.items():
             with self.subTest(list=name):
                 self.assertEqual(entries, sorted(set(entries)))

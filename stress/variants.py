@@ -1,7 +1,7 @@
 import json, sys, itertools
 sys.path.insert(0, ".")
 import evaluate as ev
-from aage.agent import Agent
+from nexora.agent import Agent
 SETS = {"dev": "dev.jsonl", "A": "holdout/data/diag_A.jsonl", "B": "holdout/data/final_B.jsonl",
         "C": "holdout/data/cues_C.jsonl", "D": "holdout/data/fresh_D.jsonl", "ADV": "holdout/data/adversarial.jsonl",
         "HW": "holdout/data/handwritten.jsonl", "pool": "stress/pool_2000.jsonl"}

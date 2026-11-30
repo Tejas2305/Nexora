@@ -1,6 +1,6 @@
 import unittest
 
-from aage.nlu import Lexicon, parse
+from nexora.nlu import Lexicon, parse
 
 
 def state(text):

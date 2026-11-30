@@ -9,7 +9,7 @@ from http.server import ThreadingHTTPServer
 from app import demo
 from app import faults
 from app import server
-from aage.agent import Agent
+from nexora.agent import Agent
 
 
 def trace(text, mode="none"):

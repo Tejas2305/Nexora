@@ -1,5 +1,5 @@
 import evaluate
-from aage.rezolve import HitList
+from nexora.rezolve import HitList
 
 MODES = ("none", "search_error", "timeout", "truncated")
 FAULTY_CALLS = 2

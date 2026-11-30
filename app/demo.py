@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from aage.agent import Agent
+from nexora.agent import Agent
 from app.faults import MODES, make_tools
 
 HERE = Path(__file__).resolve().parent

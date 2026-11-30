@@ -89,7 +89,7 @@ function Breakdown({ rows, sum, base, S }: { rows: BenchRow[]; sum: Summary; bas
         <span><i className="seg-e" />Earliness</span>
         <span><i className="seg-w" />Penalties (taken back)</span>
       </div>
-      {bar(A, "AAGE", sum.score)}
+      {bar(A, "Nexora", sum.score)}
       {B && base && bar(B, "Baseline", base.score)}
       <div className="brk-axis">
         {[0, 25, 50, 75, max].map((t) => (

@@ -13,3 +13,5 @@ video/build/
 video/clips/
 video/voice_samples/
 video/*.mp4
+video/final/build/
+video/*.mp4

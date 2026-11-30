@@ -11,10 +11,10 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
 import evaluate
-from aage import gate
+from nexora import gate
 from scripts import gate_train as G
 
-CALIBRATION = ROOT / "aage" / "calibration.json"
+CALIBRATION = ROOT / "nexora" / "calibration.json"
 REPORTS = ROOT / "reports"
 THRESHOLDS = [0.5, 0.7, 0.8, 0.9, 0.95, 0.96, 0.97, 0.98, 0.99, 0.995, 0.999]
 CHECK_TOLERANCE = 1e-6

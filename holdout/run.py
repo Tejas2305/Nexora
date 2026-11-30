@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from aage import agent as agent_mod
+from nexora import agent as agent_mod
 import evaluate
 
 

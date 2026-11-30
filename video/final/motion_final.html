@@ -1,0 +1,156 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+:root{--ink:#f3efe2;--g:#3ddc84;--a:#ffb020;--r:#ff5d5d;--b:#6ea8ff;--p:#ff8bd1;--c:#4de3d0}
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:#000}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;
+ background:radial-gradient(1500px 900px at 72% -10%,#12452c 0,#08170f 46%,#030605 100%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:90px 90px}
+.abs{position:absolute}
+.cond{font-family:"Bahnschrift","Arial Narrow",Impact,sans-serif;font-variation-settings:"wght" 700,"wdth" 75;text-transform:uppercase;font-weight:700;line-height:.95}
+.tag{font-family:"Bahnschrift","Segoe UI",sans-serif;letter-spacing:.22em;font-size:24px;color:#8fd9ae}
+.dev{position:absolute;left:176px;top:52px;width:1568px;height:916px;border-radius:18px;overflow:hidden;background:#fff;
+ box-shadow:0 50px 140px #000c,0 0 0 2px #2f6b4a,0 0 180px #3ddc8438;will-change:transform}
+.dev .bar{position:absolute;left:0;top:0;right:0;height:34px;background:#16231b;display:flex;align-items:center;gap:9px;padding-left:16px;color:#8fb7a0;font-size:16px}
+.dev .bar i{width:12px;height:12px;border-radius:50%;background:#35503f;display:block}
+.vp{position:absolute;left:0;top:34px;width:1568px;height:882px;overflow:hidden}
+.world{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;will-change:transform}
+.world img{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.hl{position:absolute;border:5px solid;border-radius:16px;pointer-events:none}
+.hlt{position:absolute;font:800 30px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.06em;padding:6px 16px;border-radius:10px;color:#06120b;white-space:nowrap;text-transform:uppercase}
+.card{background:#0c2418e8;border:2px solid #1f4a33;border-radius:24px}
+.cap{position:absolute;left:0;right:0;bottom:42px;text-align:center;font:800 42px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 3px 18px #000,0 0 3px #000;padding:0 160px}
+#wipe{position:absolute;inset:0;background:#000;z-index:50;opacity:0}
+</style>
+<body><div id="stage"><div class="grid"></div><div id="scene"></div><div id="cap" class="cap"></div><div id="wipe"></div></div>
+<script>
+const $=s=>document.querySelector(s),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=x=>1-Math.pow(1-clamp(x),3),easeIO=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const back=x=>{x=clamp(x);const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const p=(t,a,b)=>clamp((t-a)/(b-a)),lerp=(a,b,k)=>a+(b-a)*k,fmt=(v,d=0)=>v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function E(par,cls,html,css){const d=document.createElement('div');d.className=cls||'';if(html)d.innerHTML=html;if(css)d.style.cssText=css;par.appendChild(d);return d}
+let spec=null,upd=null,imgs=[];
+const frameURL=(c,t)=>`${c.dir}/${String(clamp(Math.round(1+(t-c.a)*c.fps),1,c.n)).padStart(5,'0')}.jpg`;
+function mapT(m,t){if(t<=m[0][0])return m[0][1];for(let i=1;i<m.length;i++){if(t<=m[i][0]){const k=(t-m[i-1][0])/(m[i][0]-m[i-1][0]);return lerp(m[i-1][1],m[i][1],k)}}return m[m.length-1][1]}
+const SC={};
+// ---- 1. hook: the finished-sentence problem
+SC.hook=(R,s)=>{
+  const full="blue running shoes,|size nine, under six thousand";
+  const line=E(R,'abs cond','',"left:0;right:0;top:290px;text-align:center;font-size:104px;line-height:1.08");
+  const st=E(R,'abs tag','',"left:0;right:0;top:610px;text-align:center;font-size:30px");
+  const q=E(R,'abs cond','What if it started here?',"left:0;right:0;top:770px;text-align:center;font-size:90px;color:#3ddc84;opacity:0");
+  const ring=E(R,'abs','',"border:5px solid #3ddc84;border-radius:60px;opacity:0;box-shadow:0 0 50px #3ddc8488");
+  return t=>{
+    const n=Math.floor(p(t,.7,4.8)*full.length),txt=full.slice(0,n),done=n>=full.length;let first=true;
+    line.innerHTML=txt.split('|').map(l=>l.split(' ').map(w=>{const c=first?'w0':'';first=false;return `<span class="${c}" style="${c&&t>s.tags.q?'color:#3ddc84':''}">${w}</span>`}).join(' ')).join('<br>')+(done?'':'<span style="color:#3ddc84">&#9613;</span>');
+    st.style.color=done?'#6f8d7b':'#8fd9ae';
+    st.innerHTML=t<.7?'':(!done?'THE ASSISTANT WAITS…':'…AND ONLY NOW STARTS TO SEARCH');
+    const k=ease(p(t,s.tags.q,s.tags.q+.6));q.style.opacity=k;q.style.transform=`translateY(${(1-k)*40}px)`;
+    const f=line.querySelector('.w0');if(f&&k>0){const a=f.getBoundingClientRect();ring.style.left=(a.left-22)+'px';ring.style.top=(a.top-8)+'px';ring.style.width=(a.width+44)+'px';ring.style.height=(a.height+16)+'px';ring.style.opacity=k}
+  }};
+// ---- 2. problem: waits vs reads
+SC.problem=(R,s)=>{
+  const W=["blue","running","shoes","size","nine","under","six","thousand"],X=i=>360+i*170;
+  const h=E(R,'abs cond','',"left:0;right:0;top:90px;text-align:center;font-size:62px");
+  const toks=W.map((w,i)=>E(R,'abs cond',w,`left:${X(i)-60}px;top:250px;width:150px;text-align:center;font-size:40px;opacity:0`));
+  const laneA=E(R,'abs','',"left:150px;top:430px;width:1620px;height:200px"),laneB=E(R,'abs','',"left:150px;top:690px;width:1620px;height:260px");
+  laneA.innerHTML=`<div class="tag" style="font-size:26px;color:#a9a9a9">TYPICAL ASSISTANT</div><div style="position:absolute;left:210px;top:64px;width:1400px;height:36px;background:#1b2a22;border-radius:18px"></div><div id="ab" style="position:absolute;left:210px;top:64px;width:0;height:36px;background:#6b6b6b;border-radius:18px"></div><div id="at" class="cond" style="position:absolute;left:210px;top:112px;font-size:36px;color:#8a8a8a">idle · waiting for the last word</div><div id="as" class="chip" style="position:absolute;left:1400px;top:-10px;padding:6px 20px;white-space:nowrap;border:3px solid #ff5d5d;border-radius:12px;font:800 28px Bahnschrift;color:#ff5d5d;opacity:0">SEARCH STARTS</div>`;
+  laneB.innerHTML=`<div class="tag" style="font-size:26px;color:#3ddc84">NEXORA</div><div style="position:absolute;left:210px;top:64px;width:1400px;height:36px;background:#10261a;border-radius:18px"></div><div id="bb" style="position:absolute;left:210px;top:64px;width:0;height:36px;background:linear-gradient(90deg,#3ddc84,#b6f7cf);border-radius:18px"></div>`;
+  const mk=[['n74',0,'74','COLOUR'],['n17',2,'17','CATEGORY'],['n4',4,'4','SIZE']].map(([tg,i,v,l])=>E(R,'card abs',`<div class="cond" style="font-size:96px;color:#3ddc84">0</div><div class="tag" style="font-size:20px">${l} · PRODUCTS LEFT</div>`,`left:${X(i)-90}px;top:830px;width:260px;padding:14px;text-align:center;opacity:0`));
+  return t=>{
+    h.innerHTML='A shopper types.<span style="color:#3ddc84"> Who is already listening?</span>';h.style.opacity=ease(p(t,.2,.7));
+    toks.forEach((e,i)=>{const k=ease(p(t,1.1+i*.5,1.5+i*.5));e.style.opacity=k;e.style.transform=`translateY(${(1-k)*30}px)`});
+    const arrived=Math.min(8,Math.max(0,Math.floor((t-1.1)/.5)));
+    const wA=1400*easeIO(p(t,5.1,5.1+.01)); // lane A stays idle until the last word, then fires
+    $('#ab').style.width=(t>5.2?1400*ease(p(t,5.2,6.0)):0)+'px';$('#at').textContent=t>5.2?'searching now…':'idle · waiting for the last word';$('#as').style.opacity=t>5.2?1:0;
+    $('#bb').style.width=(1400*clamp((arrived)/8))+'px';
+    mk.forEach((e,i)=>{const tg=['n74','n17','n4'][i],v=[74,17,4][i],a=s.tags[tg],k=back(p(t,a,a+.5));e.style.opacity=t>=a?1:0;e.style.transform=`scale(${.6+.4*k})`;e.firstChild.textContent=Math.round(lerp(i==0?1074:[74,17][i-1],v,ease(p(t,a,a+.8))))});
+  }};
+// ---- 3. reveal / close share the wordmark
+SC.reveal=(R,s)=>{
+  const rings=[0,1,2,3].map(()=>E(R,'abs','',"border:2px solid #3ddc84;border-radius:50%"));
+  const L=E(R,'abs cond','',"left:0;right:0;top:300px;text-align:center;font-size:330px;white-space:nowrap");
+  const sp="NEXORA".split('').map(c=>{const d=document.createElement('span');d.textContent=c;d.style.display='inline-block';L.appendChild(d);return d});
+  const s1=E(R,'abs cond','Commerce that thinks ahead.',"left:0;right:0;top:660px;text-align:center;font-size:76px;color:#3ddc84");
+  const s2=E(R,'abs tag','IT KNOWS WHAT YOU WANT  ·  BEFORE YOU FINISH ASKING',"left:0;right:0;top:770px;text-align:center;font-size:30px");
+  return t=>{rings.forEach((r,i)=>{const k=((t*.5+i*.25)%1),z=200+k*1700;r.style.cssText+=`;width:${z}px;height:${z}px;left:${960-z/2}px;top:${520-z/2}px;opacity:${(1-k)*.35}`});
+    sp.forEach((d,i)=>{const k=p(t,.2+i*.09,.8+i*.09);d.style.transform=`translateY(${(1-back(k))*160}px)`;d.style.opacity=ease(k*2);d.style.letterSpacing=lerp(70,8,ease(p(t,.2,1.6)))+'px'});
+    s1.style.opacity=ease(p(t,1.6,2.1));s1.style.transform=`translateY(${(1-ease(p(t,1.6,2.1)))*30}px)`;s2.style.opacity=ease(p(t,2.3,2.8))}};
+// ---- 4. real-app scenes: camera + highlights on the actual recording
+SC.site=(R,s)=>{
+  const d=E(R,'dev','<div class="bar"><i></i><i></i><i></i><span>nexora — live product</span></div><div class="vp"><div class="world"><img></div></div>');
+  const world=d.querySelector('.world'),im=d.querySelector('img');imgs.push(im);world.style.transform='scale('+(1568/1920)+')';
+  const live=E(R,'abs tag','<span style="color:#ff5d5d">●</span>&nbsp; '+s.label,"left:176px;top:14px;font-size:22px");
+  const hls=(s.hl||[]).map(h=>{const b=E(world,'hl','',`left:${h.x}px;top:${h.y}px;width:${h.w}px;height:${h.h}px;border-color:${h.col};box-shadow:0 0 36px ${h.col}99;opacity:0`);
+    const tg=h.tag?E(world,'hlt',h.tag,`left:${h.x}px;top:${h.y-52}px;background:${h.col};opacity:0`):null;return {h,b,tg}});
+  return t=>{
+    hls.forEach(({h,b,tg})=>{if(h.grow){const g=h.grow;let w=g[0][1];for(let i=1;i<g.length;i++){if(t>=g[i-1][0])w=lerp(g[i-1][1],g[i][1],ease(p(t,g[i-1][0],g[i][0])))}b.style.width=w+'px'}const on=t>=h.t0&&t<=h.t1,o=on?Math.min(ease(p(t,h.t0,h.t0+.25)),ease(p(h.t1-t,0,.25))):0;b.style.opacity=o;if(tg)tg.style.opacity=o});
+    im.dataset.src=frameURL(s.clip,mapT(s.map,t));
+  }};
+// ---- 5. why careful
+SC.math=(R,s)=>{
+  const h=E(R,'abs cond','Why wait for exactly one?',"left:0;right:0;top:110px;text-align:center;font-size:120px");
+  const A=E(R,'card abs','<div class="cond" style="font-size:210px;color:#3ddc84">+0.04</div><div style="font-size:34px;color:#8fb7a0;margin-top:6px">ONE WORD EARLIER</div>',"left:150px;top:330px;width:720px;padding:34px;text-align:center");
+  const B=E(R,'card abs','<div class="cond" style="font-size:210px;color:#ff5d5d">−1.00</div><div style="font-size:34px;color:#8fb7a0;margin-top:6px">ONE WRONG COMMIT</div>',"left:1050px;top:330px;width:720px;padding:34px;text-align:center;border-color:#7a2f2f");
+  const g=E(R,'abs','',"left:560px;top:710px;width:800px");
+  g.innerHTML=`<div style="display:flex;align-items:center;gap:30px"><div style="flex:1;height:26px;border-radius:13px;background:#10261a;overflow:hidden"><div id="gb" style="height:100%;width:0;background:linear-gradient(90deg,#3ddc84,#ffb020)"></div></div><div id="gv" class="cond" style="font-size:90px;color:#ffb020;width:230px">0%</div></div><div class="tag" style="margin-top:6px;text-align:center">COMMIT ONLY ABOVE THIS CONFIDENCE · DERIVED FROM THE SCORER'S OWN CONSTANTS</div>`;
+  return t=>{h.style.opacity=ease(p(t,.1,.6));
+    [[A,s.tags.a],[B,s.tags.b]].forEach(([e,a])=>{const k=back(p(t,a,a+.6));e.style.opacity=t>a?1:0;e.style.transform=`translateY(${(1-k)*120}px) scale(${.8+.2*k})`});
+    B.style.transform+=` translateX(${t>s.tags.b&&t<s.tags.b+.45?Math.sin(t*70)*9:0}px)`;
+    const g0=s.tags.g,k=easeIO(p(t,g0,g0+2.0));$('#gb').style.width=(96.12*k)+'%';$('#gv').textContent=(96.12*k).toFixed(1)+'%';g.style.opacity=ease(p(t,g0-.2,g0+.3))}};
+SC.stress=(R,s)=>{
+  const h=E(R,'abs cond','We attacked our own agent',"left:0;right:0;top:100px;text-align:center;font-size:110px");
+  const n=E(R,'abs cond','',"left:0;right:0;top:250px;text-align:center;font-size:150px;color:#3ddc84");
+  const sb=E(R,'abs tag','ADVERSARIAL REQUESTS · TYPOS · HINGLISH · NEGATIONS · STACKED CORRECTIONS',"left:0;right:0;top:420px;text-align:center;font-size:28px");
+  const bars=E(R,'abs','',"left:260px;top:520px;width:1400px");
+  bars.innerHTML=[['BEFORE THE FIXES','#ff6b6b'],['AFTER THE FIXES','#3ddc84']].map((x,i)=>`<div style="display:flex;align-items:center;gap:28px;margin:22px 0"><div class="cond" style="width:420px;text-align:right;font-size:40px;color:#a9c4b4">${x[0]}</div><div style="flex:1;height:64px;border-radius:14px;background:#10261a;overflow:hidden"><div id="sb${i}" style="height:100%;width:0;background:${x[1]}"></div></div><div id="sv${i}" class="cond" style="font-size:78px;width:190px">0%</div></div>`).join('');
+  const fx=["rupee formats","“other than”","typos","hyphenated tokens"].map((x,i)=>E(R,'abs',x,`left:${280+i*400}px;top:860px;padding:12px 24px;border:3px solid #2f6b4a;border-radius:14px;color:#3ddc84;font:800 30px Bahnschrift;opacity:0`));
+  return t=>{h.style.opacity=ease(p(t,.1,.5));n.textContent=fmt(2000*easeIO(p(t,.4,2.0)))+' requests';
+    const a=87.7*easeIO(p(t,1.2,2.8)),b=99.3*easeIO(p(t,3.0,5.0));
+    $('#sb0').style.width=a+'%';$('#sv0').textContent=a.toFixed(1)+'%';$('#sb1').style.width=b+'%';$('#sv1').textContent=b.toFixed(1)+'%';
+    fx.forEach((e,i)=>{const k=back(p(t,4.6+i*.3,5.1+i*.3));e.style.opacity=k>0?1:0;e.style.transform=`scale(${.5+.5*k})`})}};
+SC.bench=(R,s)=>{
+  const d=E(R,'dev','<div class="bar"><i></i><i></i><i></i><span>nexora — benchmark</span></div><div class="vp"><div class="world"><img></div></div>');
+  const world=d.querySelector('.world'),im=d.querySelector('img');imgs.push(im);world.style.transform='scale('+(1568/1920)+')';
+  const live=E(R,'abs tag','<span style="color:#ff5d5d">●</span>&nbsp; '+s.label,"left:176px;top:14px;font-size:22px");
+  const card=E(R,'card abs','',"left:480px;top:752px;width:960px;padding:20px 30px;opacity:0");
+  const seg=s.dur/s.segs.length;
+  return t=>{
+    const i=Math.min(s.segs.length-1,Math.floor(t/seg)),g=s.segs[i],lt=t-i*seg;
+    im.dataset.src=frameURL({dir:g.dir,n:g.n,a:0,fps:25},Math.min(g.start+lt*g.speed,5.2));
+    const k=ease(p(lt,.35,seg*.8));card.style.opacity=lt>.2?1:0;card.style.transform=`translateY(${(1-ease(p(lt,.2,.6)))*30}px)`;
+    const col=(v,lab,c)=>`<div style="text-align:center"><div class="cond" style="font-size:74px;white-space:nowrap;color:${c||'#f3efe2'}">${v}</div><div style="font-size:18px;letter-spacing:.08em;color:#8fb7a0;white-space:nowrap">${lab}</div></div>`;
+    card.innerHTML=`<div class="tag" style="font-size:21px;margin-bottom:6px">${g.label}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">`
+      +col((g.score*k).toFixed(1),'SCORE','#3ddc84')+col((g.accuracy*k).toFixed(1)+'%','ACCURACY')+col(String(Math.round(g.wrong*k)),'WRONG COMMITS',g.wrong>0?'#ffb020':'#3ddc84')+col((g.early*k).toFixed(2),'WORDS EARLY')+'</div>';
+  }};
+SC.score=(R,s)=>{
+  const h=E(R,'abs cond','The numbers',"left:0;right:0;top:90px;text-align:center;font-size:120px");
+  const T=[['46.0','SCORE · baseline 20.0','#3ddc84',46,1],['100%','ACCURACY · baseline 52.7%','#3ddc84',100,0],['0','WRONG COMMITS · OFFICIAL DEV SET','#3ddc84',0,0],
+           ['~0.1 ms','PER WORD · NO NETWORK','#f3efe2',0,-1],['$0','PER REQUEST · NO PAID MODEL','#f3efe2',0,-1],['163','TESTS PASSING','#f3efe2',163,0]];
+  const els=T.map((x,i)=>E(R,'card abs',`<div class="cond" style="font-size:130px;color:${x[2]};white-space:nowrap">0</div><div style="font-size:24px;color:#8fb7a0;margin-top:8px">${x[1]}</div>`,`left:${150+(i%3)*560}px;top:${290+Math.floor(i/3)*320}px;width:520px;padding:30px;text-align:center;opacity:0`));
+  return t=>{h.style.opacity=ease(p(t,.1,.5));els.forEach((e,i)=>{const a=.4+i*.28,k=back(p(t,a,a+.5)),v=ease(p(t,a,a+1.1)),x=T[i];
+    e.style.opacity=t>a?1:0;e.style.transform=`translateY(${(1-k)*90}px)`;
+    e.firstChild.textContent=x[4]===-1?x[0]:(x[4]===1?(x[3]*v).toFixed(1):(x[0].includes('%')?Math.round(x[3]*v)+'%':Math.round(x[3]*v)))})}};
+SC.close=(R,s)=>{
+  const w=E(R,'abs cond','NEXORA',"left:0;right:0;top:170px;text-align:center;font-size:300px;color:#3ddc84");
+  const t1=E(R,'abs cond','Commerce that thinks ahead.',"left:0;right:0;top:500px;text-align:center;font-size:84px");
+  const t2=E(R,'abs cond','',"left:0;right:0;top:620px;text-align:center;font-size:60px;color:#3ddc84");
+  const hl=E(R,'abs','Honest limits: our dev set is 300 requests, and a correction that arrives after a finished request can’t be foreseen by any early-commit agent.',"left:260px;right:260px;top:850px;text-align:center;font-size:26px;color:#8fb7a0;line-height:1.4");
+  const ring=E(R,'abs','',"border:3px solid #3ddc84;border-radius:50%;opacity:0");
+  return t=>{const D=s.dur,x=ease(p(t,D-1.6,D-.4)),a1=ease(p(t,s.tags.t1,s.tags.t1+.6)),a2=0;
+    w.style.opacity=ease(p(t,.1,.7))*(1-x);w.style.transform=`scale(${lerp(1.2,1,ease(p(t,.1,1.2)))*(1-.3*x)})`;w.style.letterSpacing=(lerp(60,8,ease(p(t,.1,1.4)))+60*x)+'px';
+    t1.style.opacity=a1*(1-x);t1.style.transform=`translateY(${(1-a1)*40-60*x}px)`;t2.style.opacity=a2*(1-x);t2.style.transform=`translateY(${(1-a2)*40-60*x}px)`;hl.style.opacity=ease(p(t,1.0,1.8))*.9*(1-x);
+    const k=p(t,D-1.7,D-.3),z=160+1700*ease(k);ring.style.cssText+=`;width:${z}px;height:${z}px;left:${960-z/2}px;top:${330-z/2}px;opacity:${k>0?(1-k)*.8:0}`}};
+window.setup=async sp=>{spec=sp;imgs=[];$('#scene').innerHTML='';upd=SC[sp.kind]($('#scene'),sp);return true};
+window.draw=async t=>{
+  upd(t);
+  const D=spec.dur,sce=$('#scene'),ki=ease(p(t,0,.5)),ko=spec.kind==='close'?0:ease(p(t-(D-.5),0,.5));
+  sce.style.transformOrigin='50% 50%';sce.style.transform=`scale(${lerp(.97,1,ki)*lerp(1,1.03,ko)})`;
+  const c=(spec.caps||[]).find(x=>t>=x[1]&&t<x[2]),ce=$('#cap');
+  if(c){ce.textContent=c[0];ce.style.color=c[3]||'#f3efe2';const k=back(p(t,c[1],c[1]+.2));ce.style.opacity=ease(p(t,c[1],c[1]+.15))*ease(p(c[2]-t,0,.15));ce.style.transform=`translateY(${(1-k)*14}px)`}else ce.style.opacity=0;
+  $('#wipe').style.opacity=spec.kind==='close'?ease(p(t,D-.8,D-.1)):0;
+  const loads=imgs.filter(i=>i.dataset.src&&i.getAttribute('src')!==i.dataset.src).map(i=>new Promise(res=>{i.onload=i.onerror=res;i.setAttribute('src',i.dataset.src)}));
+  await Promise.all(loads);await Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>0):0));return true};
+</script>

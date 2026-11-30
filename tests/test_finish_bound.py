@@ -1,7 +1,7 @@
 import unittest
 
 import evaluate
-from aage.agent import MAX_FINISH_SEARCHES, Agent
+from nexora.agent import MAX_FINISH_SEARCHES, Agent
 
 TEXT = "black Pacevo running shoes size nine under four thousand for my brother".split()
 

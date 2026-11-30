@@ -200,7 +200,7 @@ class Agent:
         limit = self.cfg.candidate_limit
         hits = None
         text = " ".join(self.parser.words)
-        if options:
+        if options and not st.soft_options:
             hits = self._across_options(filters, options, excluded, text, limit)
             if hits:
                 return hits[0]["product_id"]
@@ -208,6 +208,10 @@ class Agent:
             hits = self.cache.candidates(filters, excluded)
             if hits is None:
                 hits = self.cache.candidates(filters, excluded, force=True)
+        if hits and st.soft_options:
+            hits = cand.within_options(hits, options)
+        if not hits and st.soft_options:
+            hits = cand.within_options(cand.apply_exclusions(self.cache.search(dict(filters), text, k=limit), excluded), options)
         relaxed = dict(filters)
         order = list(RELAXATION_ORDER)
         while (not hits) and order:

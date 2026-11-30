@@ -13,7 +13,7 @@ Run: `python evaluate.py --agent agent.py --data stress/hard_500.jsonl`
 A web search found **no public set of 1-2k Indian shopping phrases with gold products**. Flipkart's Hinglish
 sets are private, and VoiSeR/PSCon are not built on this catalogue. The generator uses the patterns those papers
 describe (Hinglish transliteration, colloquial amounts such as "saadhe teen hazaar", brand/category misspellings,
-voice self-repair) plus cue words that are deliberately absent from `aage/wordlists.json`.
+voice self-repair) plus cue words that are deliberately absent from `nexora/wordlists.json`.
 Sources: arXiv 2208.03713 (Flipkart code-mix query translation), ACL Industry 2023 (Flipkart Hinglish brands),
 EACL 2021 VoiSeR, arXiv 2502.13881 (PSCon).
 

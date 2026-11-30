@@ -5,7 +5,7 @@
 Every request has an exact gold target: the single catalogue product that satisfies the final constraints
 (final colour/size/brand/category, max/min price, exclusions). Phrasing patterns come from public work on
 code-mixed Indian e-commerce search (Hinglish transliteration, colloquial amounts, brand misspellings) and
-voice-search self-repair; cue words deliberately include ones that are NOT in aage/wordlists.json.
+voice-search self-repair; cue words deliberately include ones that are NOT in nexora/wordlists.json.
 """
 import json
 import random

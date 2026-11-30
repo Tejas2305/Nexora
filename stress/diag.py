@@ -1,7 +1,7 @@
 """Where does the final parse disagree with the gold filters?   python stress/diag.py stress/pool_2000.jsonl"""
 import collections, json, sys
 sys.path.insert(0, ".")
-from aage.agent import Agent
+from nexora.agent import Agent
 from evaluate import Tools
 
 rows = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]

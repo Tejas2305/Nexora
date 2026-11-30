@@ -2,37 +2,37 @@ Voice-over script, one block per scene. Record each as video/voice/<scene>.mp3 (
 your recording replaces the synthetic voice and the picture is retimed to fit.
 
 [hook]
-A good shop assistant starts walking to the shelf before you've finished your sentence. Software never has. Until now.
+Your shopper is still typing. Your assistant already knows what they want.
 
 [title]
-This is Aagay. It's Hindi for ahead. Aagay reads a shopping request one word at a time, finds the right product early, and never commits to the wrong one.
+Meet Nexora. The anticipatory commerce agent that finds the right product before the sentence ends.
 
 [shop]
-Here's the real app. I start typing, and the agent works on every single word as it arrives. Category, colour, size, budget. The catalogue narrows live, and the moment exactly one product fits, and it's safe, it picks.
+Watch it work. Every word sharpens the filters. Category, colour, size, budget. The catalogue narrows live.
 
 [early]
-Here's what that looks like in the Test Lab. The agent picks the product at word eleven of fifteen. Four words before the shopper finished, and it's the right one.
+And the moment exactly one product fits, safely, Nexora commits. Here, four words before the shopper finished.
 
 [math]
-So why so careful? Because the scoring is lopsided. One word earlier earns about four hundredths of a point. One wrong commit costs a full point. So Aagay only commits when it's more than ninety six percent sure.
+Why so careful? One word earlier earns four hundredths of a point. One wrong commit costs a full point. So Nexora only acts when it's ninety six percent sure.
 
 [corr]
-People change their minds mid sentence. Here, the shopper corrects themselves. A naive agent would already have committed. Aagay spots the cue, holds, waits, and picks the right product once the correction lands.
+Shoppers change their minds. A naive agent commits too soon. Nexora spots the correction, holds, and picks the right product.
 
 [hin]
-It handles Hinglish too. Mixed Hindi and English, spelled out prices, even typos.
+It speaks Hinglish, and understands typos.
 
 [fail]
-And when a search fails or times out, it never turns into a wrong answer.
+And a failed search never becomes a wrong answer.
 
-[robust]
-We didn't just trust the dev set. We threw two thousand adversarial requests at it, found the weak spots, rupee formats, negations and typos, and fixed them. Accuracy on that set went from eighty eight to ninety nine percent.
+[stress]
+We attacked it with two thousand adversarial requests, fixed every weakness we found, and lifted accuracy from eighty eight to ninety nine percent.
 
 [bench]
-And this is the real benchmark, running on the official dev set. Score, forty six, against a baseline of twenty. Accuracy, a hundred percent. Zero wrong commits.
+Then we ran five different benchmarks. Forty six on the official dev set. Between forty two and forty four on every harder set we threw at it, with zero wrong commits on four of the five.
 
 [score]
-About a tenth of a millisecond per word. Zero cost per request, because there's no paid model in the loop.
+About a tenth of a millisecond per word. No paid model. Zero cost per request.
 
 [close]
-We're upfront about the limits. Dev is three hundred requests, and a correction that arrives after the request is finished can't be foreseen by any early commit agent. That's why Aagay holds instead of gambling. Aagay. The right product, early. Never the wrong one.
+We're upfront about the limits. A correction that arrives after the request is finished can't be foreseen. That's why Nexora holds instead of gambling. Nexora. The right product, early. Never the wrong one.

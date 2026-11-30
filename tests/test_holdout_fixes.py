@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import evaluate
-from aage.agent import Agent
-from aage.nlu import Lexicon, parse
+from nexora.agent import Agent
+from nexora.nlu import Lexicon, parse
 
 LEX = Lexicon()
 

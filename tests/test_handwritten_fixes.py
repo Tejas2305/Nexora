@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "holdout"))
 
 import handwritten_split as H
-from aage.nlu import Lexicon, parse
+from nexora.nlu import Lexicon, parse
 
 LEX = Lexicon()
 

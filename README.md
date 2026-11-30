@@ -1,4 +1,4 @@
-# aage: anticipatory commerce agent (AgentX Challenge 1)
+# nexora: anticipatory commerce agent (AgentX Challenge 1)
 
 A shopping agent that reads a request one word at a time, searches early, and commits to a product only when it is safe to. Python standard library only, no model in the loop.
 
@@ -11,6 +11,7 @@ A shopping agent that reads a request one word at a time, searches early, and co
 | Abstract (485 words, limit 500) | [docs/abstract.md](docs/abstract.md), PDF: [docs/pdf/Abstract.pdf](docs/pdf/Abstract.pdf) |
 | One-page architecture note | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), PDF: [docs/pdf/Architecture_Note.pdf](docs/pdf/Architecture_Note.pdf) |
 | Three-minute demo video script | [docs/video_script.md](docs/video_script.md) |
+| Demo film (2 min) | `video/Nexora_Demo.mp4`; rebuild with `python video/record_site.py` then `python video/build_video.py` (needs Chrome, ffmpeg, `pip install playwright edge-tts numpy`); your own voice-over goes in `video/voice/<scene>.mp3` |
 | Outputs on the public dev set | `results_dev.jsonl` (made by `python3 evaluate.py --agent agent.py --log results_dev.jsonl`) |
 | Every number, with the command that produced it | [docs/RESULTS.md](docs/RESULTS.md) |
 
@@ -66,13 +67,13 @@ Stretch goals: Hindi-English requests (25 in dev, all correct), a voice demo (br
 ## Layout
 
 ```
-agent.py              entry point evaluate.py loads (re-exports aage.agent.Agent)
+agent.py              entry point evaluate.py loads (re-exports nexora.agent.Agent)
 evaluate.py           starter kit: scorer and baseline (unchanged)
 search.py             starter kit: local catalogue search (unchanged)
 catalogue.csv         starter kit: 1,074 products, the only product source
 dev.jsonl             starter kit: 300 dev requests
 results_dev.jsonl     deliverable: per-request log on dev
-aage/                 the agent
+nexora/                 the agent
   agent.py            orchestrator: observe and finish
   word_parser.py      word classification
   nlu.py              filter parsing: Hinglish numbers, colours, sizes, brands, negation, choices
@@ -108,7 +109,7 @@ docs/                 abstract, architecture note, results, video script, and th
 
 The updated problem statement no longer requires Rezolve Labs. The client stays in the code and is off unless `REZOLVE_API_KEY` is set:
 
-- **Semantic product search**, `POST /product-discovery/search`, in `aage/rezolve.py`. Every call goes through `tools.record_search()`.
+- **Semantic product search**, `POST /product-discovery/search`, in `nexora/rezolve.py`. Every call goes through `tools.record_search()`.
 - **Managed knowledge retrieval**, uploading `catalogue.csv` as a knowledge base, in `scripts/setup_rezolve.py`.
 
 No call to the live Rezolve API was made by any command in this work. Only a local stub server exercised the client, schema validation and fallback. Every number in this repository comes from the local `search.py`. With no key set the agent prints `Rezolve: off`.
@@ -128,4 +129,4 @@ The web app and `app/demo.py` can make searches raise, time out, or return trunc
 - Two wrong commits remain on the adversarial set.
 - No call to the live Rezolve API was ever made.
 - The web app was driven in headless Chrome, but the microphone itself was not tested.
-- Python 3.9 is only grammar-checked (the tests ran earlier on 3.10, 3.12 and 3.15; the 163 tests were re-run on 3.11 only). `scripts/calibrate.py --check` does not reproduce `aage/calibration.json` exactly on Windows with Python 3.11 (the cause is not yet traced); the default agent does not use that file. See [docs/RESULTS.md](docs/RESULTS.md).
+- Python 3.9 is only grammar-checked (the tests ran earlier on 3.10, 3.12 and 3.15; the 163 tests were re-run on 3.11 only). `scripts/calibrate.py --check` does not reproduce `nexora/calibration.json` exactly on Windows with Python 3.11 (the cause is not yet traced); the default agent does not use that file. See [docs/RESULTS.md](docs/RESULTS.md).

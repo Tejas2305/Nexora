@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>aage · finds it before you finish</title>
+<title>nexora · finds it before you finish</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%230c5a41%22/%3E%3Ctext x=%2214%22 y=%2223%22 font-family=%22Arial%22 font-weight=%22700%22 font-size=%2220%22 fill=%22white%22 text-anchor=%22middle%22%3Ea%3C/text%3E%3Ccircle cx=%2225%22 cy=%2221%22 r=%223%22 fill=%22%23c8f03c%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -362,7 +362,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);fo
 
 <div id="pre" role="status" aria-label="Loading">
   <div class="pre-in">
-    <div class="pre-logo">aage<i></i></div>
+    <div class="pre-logo">nexora<i></i></div>
     <div class="pre-words" id="preWords"></div>
     <div class="pre-bar"><b id="preBar"></b></div>
     <div class="pre-note" id="preNote">Stocking the shelves</div>
@@ -371,7 +371,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);fo
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="#shop" data-go="shop">aage<i></i></a>
+    <a class="logo" href="#shop" data-go="shop">nexora<i></i></a>
     <div class="loc"><span>Delivery in <b><em>10 min</em></b></span><span>Powai, Mumbai</span></div>
     <nav class="tabs" aria-label="Sections">
       <button data-go="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span>Shop</span></button>
@@ -541,7 +541,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mute);fo
   </div>
 </main>
 
-<footer><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>aage · AgentX Challenge 1, anticipatory commerce</span><span class="mono" id="footMeta"></span></div></footer>
+<footer><div class="wrap" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>nexora · AgentX Challenge 1, anticipatory commerce</span><span class="mono" id="footMeta"></span></div></footer>
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Cart">
@@ -563,10 +563,10 @@ async function get(path){const r=await fetch(path);if(!r.ok)throw new Error(path
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;$("toasts").appendChild(t);setTimeout(()=>{t.style.transition="opacity .3s";t.style.opacity=0;setTimeout(()=>t.remove(),300)},2200);}
 
 /* ---------- theme ---------- */
-(function(){let t=null;try{t=localStorage.getItem("aage-theme")}catch(e){}if(t)document.documentElement.dataset.theme=t;})();
+(function(){let t=null;try{t=localStorage.getItem("nexora-theme")}catch(e){}if(t)document.documentElement.dataset.theme=t;})();
 $("themeBtn").onclick=()=>{
   const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
-  const next=dark?"light":"dark";document.documentElement.dataset.theme=next;try{localStorage.setItem("aage-theme",next)}catch(e){}
+  const next=dark?"light":"dark";document.documentElement.dataset.theme=next;try{localStorage.setItem("nexora-theme",next)}catch(e){}
 };
 
 /* ---------- product art ---------- */
@@ -1100,7 +1100,7 @@ function renderBench(){
   const bar=(P,label,total)=>{const pc=v=>(100*v/max)+"%";const neg=P.w+P.x;const posEnd=P.c+P.e;
     return `<div class="brk-row"><b>${label}</b><div class="brk-bar"><span class="seg-c" style="left:0;width:0" data-w="${pc(P.c)}" data-tip="Correct final answers: ${P.c.toFixed(2)} pts"></span><span class="seg-e" style="left:${pc(P.c)};width:0" data-w="${pc(Math.max(P.e,0))}" data-tip="Earliness: ${P.e.toFixed(2)} pts"></span>${neg>0.0001?`<span class="seg-w" style="left:${pc(Math.max(0,posEnd-neg))};width:0" data-w="${pc(neg)}" data-tip="Penalties: −${P.w.toFixed(2)} wrong commits, −${P.x.toFixed(2)} wasted searches"></span>`:""}</div><b class="mono" style="text-align:right">${total.toFixed(1)}</b></div>`;};
   $("bBrk").innerHTML=`<div class="legend"><span><i class="seg-c"></i>Correct answers</span><span><i class="seg-e"></i>Earliness</span><span><i class="seg-w"></i>Penalties (taken back)</span></div>`+
-    bar(A,"aage",s.score)+(B?bar(B,"Baseline",b.score):"")+
+    bar(A,"nexora",s.score)+(B?bar(B,"Baseline",b.score):"")+
     `<div class="brk-axis"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>${max}</span></div><span></span></div>
     <div class="eq">${A.c.toFixed(2)} correct + ${A.e.toFixed(2)} early − ${A.w.toFixed(2)} wrong − ${A.x.toFixed(2)} wasted = <b>${(A.c+A.e-A.w-A.x).toFixed(2)}</b></div>
     <div class="mute" style="font-size:12.5px">Maximum is ${max}: every answer right and committed on the first word. The baseline only answers at the end, so it can't earn earliness.</div>`;

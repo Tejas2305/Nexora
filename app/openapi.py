@@ -1,4 +1,4 @@
-"""OpenAPI 3 description of the AAGE server, served at /openapi.json and browsable at /docs.
+"""OpenAPI 3 description of the Nexora server, served at /openapi.json and browsable at /docs.
 
 Written by hand, because the server is plain http.server. tests/test_openapi.py checks that every
 documented route really exists, so this file cannot silently drift from app/server.py.
@@ -309,7 +309,7 @@ def spec():
     return {
         "openapi": "3.0.3",
         "info": {
-            "title": "AAGE: Anticipatory Commerce Agent API",
+            "title": "Nexora: Anticipatory Commerce Agent API",
             "version": "1.0.0",
             "description": (
                 "The agent reads a shopping request one word at a time and commits to a product as early as "
@@ -329,7 +329,7 @@ DOCS_HTML = """<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AAGE API docs</title>
+  <title>Nexora API docs</title>
   <link rel="icon" type="image/png" href="/docs/favicon-32x32.png">
   <link rel="stylesheet" href="/docs/swagger-ui.css">
   <style>body { margin: 0; background: #fafafa; }</style>

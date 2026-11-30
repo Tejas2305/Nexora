@@ -89,6 +89,12 @@ COLOUR_SYN = {
 }
 EXTENDERS = {"navy": {"blue"}, "olive": {"green"}}
 BRAND_HEADS = {"kesar"}
+# Generic nouns that do not name one category. They narrow the search to a family of categories ("soft" options),
+# but the agent still never commits early on them, because a wrong guess costs far more than a late answer.
+FOOTWEAR = ("sneakers", "running shoes", "sandals")
+BOTTOMS = ("jeans", "track pants")
+AMBIGUOUS_OPTIONS = {"shoes": FOOTWEAR, "shoe": FOOTWEAR, "footwear": FOOTWEAR,
+                     "pants": BOTTOMS, "trousers": BOTTOMS, "bottoms": BOTTOMS}
 
 
 UNION_WORDS = {"or", "and", "ya", "yaa", "aur", "phir", "fir", "also", "plus", "&", "/", "along", "with", "as",
@@ -360,6 +366,7 @@ class State:
     def __init__(self):
         self.category = None
         self.category_options = []
+        self.soft_options = False
         self.cat_end = None
         self.colour = None
         self.brand = None
@@ -461,6 +468,7 @@ def parse(words, lex):
         joined = (before and st.cat_end is not None and start > st.cat_end + 1
                   and all(low[k] in UNION_WORDS for k in range(st.cat_end + 1, start)))
         if joined and value not in before:
+            st.soft_options = False
             st.category_options = list(before) + [value]
             st.category = None
             st.last_set = ("category", start)
@@ -470,6 +478,7 @@ def parse(words, lex):
             if st.category_options:
                 st.touched["category"] = st.touched.get("category", 0) + 1
             st.category_options = []
+            st.soft_options = False
             setv("category", value, start)
         st.cat_end = end
 
@@ -516,6 +525,13 @@ def parse(words, lex):
             # a ceiling on the price ("capped at 1600", "cap of 1600", "1600 cap"), not a hat
             i += 1
             continue
+        if t in AMBIGUOUS_OPTIONS and not st.category and not st.category_options and not negated(i):
+            opts = [c for c in AMBIGUOUS_OPTIONS[t] if c in lex.categories]
+            if len(opts) > 1:
+                st.category_options, st.soft_options, st.cat_end = opts, True, i
+                st.last_set = ("category", i)
+                i += 1
+                continue
         if t in lex.cat_single and not (t == "bag" and i + 1 < n and low[i + 1] in ("pack", "packs")):
             put_category(lex.cat_single[t], i, i)
             i += 1

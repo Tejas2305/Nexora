@@ -136,7 +136,7 @@ function Logo({ small = false }: { small?: boolean }) {
         <i />
         <i />
       </span>
-      AAGE<span className="logo-period">.</span>
+      Nexora<span className="logo-period">.</span>
     </span>
   );
 }
@@ -215,7 +215,7 @@ export default function App() {
   const [quick, setQuick] = useState<Product | null>(null);
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem("aage-cart") || "[]");
+      return JSON.parse(sessionStorage.getItem("nexora-cart") || "[]");
     } catch {
       return [];
     }
@@ -226,6 +226,13 @@ export default function App() {
   const [submitted, setSubmitted] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [listening, setListening] = useState(false);
+  const [searchCap, setSearchCap] = useState(0);
+  const [voice, setVoice] = useState<{ open: boolean; status: "idle" | "starting" | "listening" | "done" | "error"; final: string; interim: string; error: string }>(
+    { open: false, status: "idle", final: "", interim: "", error: "" },
+  );
+  const barsRef = useRef<HTMLDivElement | null>(null);
+  const audioRef = useRef<{ ctx: any; stream: MediaStream; raf: number } | null>(null);
+  const silenceRef = useRef(0);
   const [operaNotice, setOperaNotice] = useState(false);
   const [fault, setFault] = useState("none");
   const [labRequest, setLabRequest] = useState("");
@@ -242,6 +249,14 @@ export default function App() {
   const [checking, setChecking] = useState(false);
   const replayRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recRef = useRef<{ stop: () => void } | null>(null);
+  useEffect(() => {
+    if (!voice.open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeVoice();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [voice.open]);
   const benchRef = useRef<string | null>(null);
   const seq = useRef(0);
   const sentRef = useRef("");
@@ -384,7 +399,7 @@ export default function App() {
     setReplaying(true);
     let run: RunResult;
     try {
-      run = await runAgent(words, inject);
+      run = await runAgent(words, inject, undefined, searchCap || undefined);
     } catch {
       setApiError("Can't reach the agent. Start the server with python -m app.server.");
       setReplaying(false);
@@ -427,7 +442,7 @@ export default function App() {
     if (tab === "Test Lab" && scenarios.length && !checks && !checking) runChecks();
   }, [tab, scenarios]);
   useEffect(() => {
-    sessionStorage.setItem("aage-cart", JSON.stringify(cart));
+    sessionStorage.setItem("nexora-cart", JSON.stringify(cart));
   }, [cart]);
   useEffect(() => {
     if (toast) {
@@ -476,6 +491,27 @@ export default function App() {
         .filter((x) => x.quantity > 0),
     );
   }
+  function stopAudio() {
+    const a = audioRef.current;
+    if (!a) return;
+    cancelAnimationFrame(a.raf);
+    a.stream.getTracks().forEach((t) => t.stop());
+    a.ctx.close().catch(() => {});
+    audioRef.current = null;
+  }
+  function closeVoice() {
+    recRef.current?.stop();
+    stopAudio();
+    window.clearInterval(silenceRef.current);
+    setListening(false);
+    setVoice({ open: false, status: "idle", final: "", interim: "", error: "" });
+  }
+  function voiceFail(error: string) {
+    stopAudio();
+    window.clearInterval(silenceRef.current);
+    setListening(false);
+    setVoice({ open: true, status: "error", final: "", interim: "", error });
+  }
   async function microphone() {
     if (listening) {
       recRef.current?.stop();
@@ -487,23 +523,42 @@ export default function App() {
     }
     const Speech = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!Speech) {
-      setToast("Voice input needs Chrome or Edge. Please type your request instead.");
+      voiceFail("Voice search needs Chrome or Edge. You can type your request instead.");
       return;
     }
     if (!window.isSecureContext) {
-      setToast("Open this page at http://localhost:8000 to use the microphone.");
+      voiceFail("Open this page on localhost or over https to use the microphone.");
       return;
     }
+    setVoice({ open: true, status: "starting", final: "", interim: "", error: "" });
     try {
-      if (navigator.mediaDevices?.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((t) => t.stop());
-      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+      const ctx = new AC();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const state = { ctx, stream, raf: 0 };
+      const tick = () => {
+        analyser.getByteFrequencyData(data);
+        const bars = barsRef.current?.children;
+        if (bars) {
+          for (let i = 0; i < bars.length; i++) {
+            const v = data[Math.min(data.length - 1, 2 + i)] / 255;
+            const idle = 0.2 + 0.1 * Math.sin(performance.now() / 230 + i * 0.6);
+            (bars[i] as HTMLElement).style.setProperty("--lvl", String(Math.max(idle, Math.min(1, v * 2.2))));
+          }
+        }
+        state.raf = requestAnimationFrame(tick);
+      };
+      audioRef.current = state;
+      tick();
     } catch (err: any) {
-      setToast(
+      voiceFail(
         err?.name === "NotFoundError"
           ? "No microphone found. Plug one in and try again."
-          : "Microphone blocked. Click the lock icon in the address bar, allow it, then try again.",
+          : "The microphone is blocked. Allow it in the address bar, then try again.",
       );
       return;
     }
@@ -512,42 +567,56 @@ export default function App() {
     rec.lang = "en-IN";
     rec.interimResults = true;
     rec.continuous = true;
+    rec.maxAlternatives = 1;
     let heard = "";
-    rec.onstart = () => setListening(true);
+    let lastHeard = 0;
+    const startedAt = Date.now();
+    const clean = (t: string) =>
+      t.replace(/₹\s?/g, "rs ").replace(/(\d),(\d)/g, "$1$2").replace(/\s+/g, " ").trim();
+    rec.onstart = () => {
+      setListening(true);
+      setVoice((v) => ({ ...v, status: "listening" }));
+    };
     rec.onresult = (event: any) => {
-      let final = "";
+      let fin = "";
       let interim = "";
       for (const r of event.results) {
-        if (r.isFinal) final += r[0].transcript + " ";
+        if (r.isFinal) fin += r[0].transcript + " ";
         else interim += r[0].transcript;
       }
-      heard = `${final} ${interim}`
-        .replace(/₹\s?/g, "rs ")
-        .replace(/(\d),(\d)/g, "$1$2")
-        .replace(/\s+/g, " ")
-        .trim();
+      heard = clean(`${fin} ${interim}`);
+      lastHeard = Date.now();
+      setVoice((v) => ({ ...v, final: clean(fin), interim: clean(interim) }));
       setQuery(heard);
     };
     rec.onerror = (event: any) => {
-      if (event.error === "no-speech") setToast("Didn't hear anything. Try again, closer to the mic.");
-      else if (event.error === "not-allowed" || event.error === "service-not-allowed")
-        setToast("Microphone or speech service blocked. Use Chrome or Edge at http://localhost:8000.");
-      else if (event.error === "network")
-        setToast("Speech recognition needs an internet connection.");
-      else if (event.error !== "aborted") setToast(`Microphone: ${event.error}`);
+      const e = event.error;
+      if (e === "no-speech") voiceFail("I didn't hear anything. Try again, a little closer to the microphone.");
+      else if (e === "not-allowed" || e === "service-not-allowed")
+        voiceFail("Speech recognition is blocked. Allow the microphone and use Chrome or Edge.");
+      else if (e === "network") voiceFail("Speech recognition needs an internet connection.");
+      else if (e !== "aborted") voiceFail(`Microphone error: ${e}`);
     };
     rec.onend = () => {
+      stopAudio();
+      window.clearInterval(silenceRef.current);
       setListening(false);
+      setVoice((v) => (v.status === "error" ? v : { ...v, status: heard ? "done" : "idle", open: !!heard }));
       if (heard) {
         setShowResults(true);
         fetchNow(heard, true);
+        window.setTimeout(() => setVoice((v) => (v.status === "done" ? { ...v, open: false } : v)), 1600);
       }
     };
     recRef.current = rec;
+    silenceRef.current = window.setInterval(() => {
+      if (heard && Date.now() - lastHeard > 1700) rec.stop(); // the shopper has finished speaking
+      else if (!heard && Date.now() - startedAt > 9000) rec.stop(); // nothing was said
+    }, 250);
     try {
       rec.start();
     } catch {
-      setToast("Microphone unavailable. Please type your request.");
+      voiceFail("The microphone is unavailable. Please type your request.");
     }
   }
   async function runChecks() {
@@ -741,7 +810,7 @@ export default function App() {
         </div>
         <div>
           <div className="agent-title">
-            AAGE is{" "}
+            Nexora is{" "}
             {picked
               ? "one step ahead"
               : faultState
@@ -901,7 +970,7 @@ export default function App() {
             reset();
             setTab("Shop");
           }}
-          aria-label="AAGE home"
+          aria-label="Nexora home"
         >
           <Logo />
           <span className="brand-caption">Anticipatory Commerce Agent</span>
@@ -1033,7 +1102,7 @@ export default function App() {
                   We <em>find it.</em>
                 </h1>
                 <p>
-                  Not another endless scroll. Just tell AAGE what you need,
+                  Not another endless scroll. Just tell Nexora what you need,
                   <br className="desktop-break" /> and meet your match—before you finish asking.
                 </p>
                 <button className="primary" onClick={() => inputRef.current?.focus()}>
@@ -1114,6 +1183,61 @@ export default function App() {
                   <Icon name="arrow" size={17} />
                 </button>
               </form>
+              {voice.open && (
+                <div className={`voice-strip ${voice.status}`} role="status" aria-live="polite">
+                  <div className="voice-orb" aria-hidden="true">
+                    <span className="ring r1" />
+                    <span className="ring r2" />
+                    <Icon name="mic" size={22} />
+                  </div>
+                  <div className="voice-main">
+                    <div className="voice-head">
+                      <b>
+                        {voice.status === "error"
+                          ? "Voice search needs attention"
+                          : voice.status === "starting"
+                            ? "Allow the microphone to begin…"
+                            : voice.status === "done"
+                              ? "Got it. Finding your match…"
+                              : "Nexora is listening"}
+                      </b>
+                      <span className="voice-lang">English (India) · Hinglish welcome</span>
+                    </div>
+                    {voice.status === "error" ? (
+                      <p className="voice-error">{voice.error}</p>
+                    ) : (
+                      <>
+                        <div className="voice-wave" ref={barsRef} aria-hidden="true">
+                          {Array.from({ length: 36 }, (_, i) => (
+                            <i key={i} />
+                          ))}
+                        </div>
+                        <div className="voice-text">
+                          {voice.final || voice.interim ? (
+                            <>
+                              <span>{voice.final}</span> <span className="interim">{voice.interim}</span>
+                            </>
+                          ) : (
+                            <span className="placeholder">
+                              Say “blue running shoes, size nine, under six thousand” or “kaali jeans size 32, do hazaar tak”
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <div className="voice-actions">
+                    {voice.status === "listening" && (
+                      <button type="button" className="primary" onClick={() => recRef.current?.stop()}>
+                        Done speaking
+                      </button>
+                    )}
+                    <button type="button" className="voice-cancel" onClick={closeVoice}>
+                      {voice.status === "error" || voice.status === "done" ? "Close" : "Cancel"}
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="examples">
                 <span>A little inspiration</span>
                 {examples.map((x, i) => (
@@ -1431,7 +1555,7 @@ export default function App() {
               The Test Lab<span>.</span>
             </h1>
             <p>
-              See how AAGE connects the dots, one word at a time. Every word below is run through
+              See how Nexora connects the dots, one word at a time. Every word below is run through
               the live agent on this server, with real searches over the catalogue.
             </p>
             <div className="lab-console">
@@ -1462,6 +1586,17 @@ export default function App() {
                     {FAULTS.map(([key, label]) => (
                       <option key={key} value={key}>
                         {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Search budget{" "}
+                  <select value={searchCap} onChange={(e) => setSearchCap(Number(e.target.value))} aria-label="Maximum searches per request">
+                    <option value={0}>Default (6)</option>
+                    {[1, 2, 3, 4].map((n) => (
+                      <option key={n} value={n}>
+                        Max {n} search{n > 1 ? "es" : ""}
                       </option>
                     ))}
                   </select>
@@ -1640,7 +1775,7 @@ export default function App() {
                     <div>
                       <small>Searches</small>
                       <b>
-                        {result.searches} <em>{wasted > 0 ? `${wasted} wasted` : "none wasted"}</em>
+                        {result.searches} <em>{wasted > 0 ? `${wasted} wasted` : "none wasted"}{searchCap ? ` · cap ${result.max_searches}` : ""}</em>
                       </b>
                     </div>
                     <div>
@@ -1706,7 +1841,7 @@ export default function App() {
         <span>Thoughtfully built for what’s next.</span>
         <div>
           <span className="footer-dot" />
-          Live agent demo <span>© {new Date().getFullYear()} AAGE</span>
+          Live agent demo <span>© {new Date().getFullYear()} Nexora</span>
         </div>
       </footer>
       {toast && (

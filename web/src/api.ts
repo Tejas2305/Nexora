@@ -30,6 +30,7 @@ export type RunResult = {
   final_excluded: Record<string, string[]>;
   mismatch: string[];
   searches: number;
+  max_searches?: number;
   words: number;
   first_commit: number | null;
   words_saved: number;
@@ -120,8 +121,8 @@ async function call<T>(path: string, body?: unknown, signal?: AbortSignal): Prom
   return res.json() as Promise<T>;
 }
 
-export const runAgent = (words: string[], inject = "none", signal?: AbortSignal) =>
-  call<RunResult>("/run", { text: words.join(" "), words, inject }, signal);
+export const runAgent = (words: string[], inject = "none", signal?: AbortSignal, maxSearches?: number) =>
+  call<RunResult>("/run", { text: words.join(" "), words, inject, ...(maxSearches ? { max_searches: maxSearches } : {}) }, signal);
 export const getMeta = () => call<Meta>("/meta");
 export const getScenarios = () => call<Scenario[]>("/scenarios");
 export const getExample = () =>

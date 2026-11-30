@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import sweep as S
-from aage import agent as agent_mod
+from nexora import agent as agent_mod
 import evaluate
 
 NAMES = ["dev", "A", "B", "C", "D", "ADV", "HWfit", "HWtest"]

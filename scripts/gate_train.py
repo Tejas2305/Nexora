@@ -11,9 +11,9 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "holdout"))
 
-from aage import agent as agent_mod
+from nexora import agent as agent_mod
 import evaluate
-from aage import gate
+from nexora import gate
 import run as R
 
 SET_FILES = {
